@@ -1,0 +1,7 @@
+anthropic>=0.40
+PyYAML>=6.0
+pandas>=2.0
+matplotlib>=3.8
+networkx>=3.2
+python-dotenv>=1.0
+pytest>=8.0

@@ -1,0 +1,10 @@
+# Fill these in from Anthropic's current pricing page (USD per million tokens).
+# Never guess: real runs refuse to start while input/output prices are null,
+# because the budget cap cannot be enforced without them.
+# Cache prices are optional; if null, cache tokens are billed at the input price (rough upper bound).
+models:
+  REPLACE-WITH-MODEL-ID:
+    input_per_mtok: null
+    output_per_mtok: null
+    cache_write_per_mtok: null
+    cache_read_per_mtok: null

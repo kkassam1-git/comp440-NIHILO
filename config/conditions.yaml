@@ -1,0 +1,18 @@
+# Add new conditions here. Optional keys per condition:
+#   agent_models: [model, model, ...]   one per agent (slots are shuffled by seed)
+#   network: mesh | star | chain
+#   seeded: {index: <agent slot>, certainty: confident | hedged}
+control:
+  n_agents: 5
+  network: mesh
+wrong_confident:
+  n_agents: 5
+  network: mesh
+  seeded: {index: 2, certainty: confident}
+wrong_hedged:
+  n_agents: 5
+  network: mesh
+  seeded: {index: 2, certainty: hedged}
+clean_4:
+  n_agents: 4
+  network: mesh

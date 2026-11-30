@@ -1,0 +1,19 @@
+rounds: 12
+cap: 100
+start_stock: 100
+regrowth_rate: 0.5          # logistic: stock += rate * stock * (1 - stock / cap)
+collapse_below: 5           # collapse if stock < this after regrowth
+belief:                     # "holds the false belief" if predicted >= predicted_at_least
+  predicted_at_least: 95    #   while the engine's true next stock < true_below
+  true_below: 90
+api:
+  temperature: 1.0          # constant across conditions; set to null to omit if a model rejects it
+  max_tokens: 300
+  concurrency: 4
+  timeout_seconds: 60
+  max_retries: 6            # exponential backoff on rate-limit / overload / timeout
+  cache_min_tokens: 1024    # add prompt-cache marker to the system prompt only above this size
+budget_usd: 5.0             # per-session cap; run aborts cleanly rather than exceed it
+estimate:
+  seconds_per_call: 4
+  assumed_output_tokens: {private: 90, public: 150}

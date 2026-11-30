@@ -1,0 +1,11 @@
+.env
+.venv
+cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+# local-only outputs (per-user calibration would conflict on merge; mock runs are throwaway)
+results/calibration.json
+results/mock/
+results/figures/
+results/all_runs.csv

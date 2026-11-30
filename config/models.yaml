@@ -1,0 +1,4 @@
+# Model used by every agent unless a condition sets `agent_models` in conditions.yaml.
+# PLACEHOLDER: verify current model IDs at https://docs.claude.com before any real run,
+# then replace the value below (and use the same ID as the key in pricing.yaml).
+default_model: REPLACE-WITH-MODEL-ID
