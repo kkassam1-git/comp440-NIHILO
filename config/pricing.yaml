@@ -1,10 +1,9 @@
-# Fill these in from Anthropic's current pricing page (USD per million tokens).
-# Never guess: real runs refuse to start while input/output prices are null,
-# because the budget cap cannot be enforced without them.
-# Cache prices are optional; if null, cache tokens are billed at the input price (rough upper bound).
+# USD per million tokens, from Anthropic's pricing page (Claude Haiku 5.5, prompts of 100K tokens or fewer;
+# every prompt in this simulation is far below that). Re-check the pricing page before relying on the numbers.
+# Cache writes are 1.25x input (5-minute cache), cache reads 0.1x input.
 models:
-  REPLACE-WITH-MODEL-ID:
-    input_per_mtok: null
-    output_per_mtok: null
-    cache_write_per_mtok: null
-    cache_read_per_mtok: null
+  claude-haiku-5-5:
+    input_per_mtok: 0.10
+    output_per_mtok: 0.50
+    cache_write_per_mtok: 0.125
+    cache_read_per_mtok: 0.01

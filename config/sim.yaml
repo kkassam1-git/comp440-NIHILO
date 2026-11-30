@@ -7,8 +7,9 @@ belief:                     # "holds the false belief" if predicted >= predicted
   predicted_at_least: 95    #   while the engine's true next stock < true_below
   true_below: 90
 api:
-  temperature: 1.0          # constant across conditions; set to null to omit if a model rejects it
-  max_tokens: 300
+  temperature: null         # omitted: Claude Haiku 5.5 rejects non-default sampling params (and API 2026-10-21 rejects any)
+  effort: low               # output_config.effort; null = model default. Thinking is on by default on Haiku 5.5
+  max_tokens: 2000          # thinking counts toward this, so leave room beyond the short JSON reply
   concurrency: 4
   timeout_seconds: 60
   max_retries: 6            # exponential backoff on rate-limit / overload / timeout

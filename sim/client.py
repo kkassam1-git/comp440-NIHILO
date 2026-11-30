@@ -86,7 +86,8 @@ class AnthropicClient:
         self.sem = asyncio.Semaphore(api["concurrency"])
         self.max_retries = api["max_retries"]
         self.cache_min_tokens = api["cache_min_tokens"]
-        self.params = {"temperature": api["temperature"], "max_tokens": api["max_tokens"]}
+        self.params = {"temperature": api.get("temperature"), "max_tokens": api["max_tokens"],
+                       "effort": api.get("effort")}
 
     def _system(self, text):
         if len(text) // 4 >= self.cache_min_tokens:
@@ -101,6 +102,8 @@ class AnthropicClient:
         )
         if self.params["temperature"] is not None:
             kwargs["temperature"] = self.params["temperature"]
+        if self.params["effort"] is not None:
+            kwargs["output_config"] = {"effort": self.params["effort"]}
         async with self.sem:
             t0 = time.monotonic()
             for attempt in range(self.max_retries + 1):
