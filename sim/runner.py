@@ -6,7 +6,7 @@ import time
 from sim import prompts, world
 from sim.beliefs import holds_false_belief
 from sim.client import BudgetExceeded, CallSpec
-from sim.parsing import ParseError, parse_private, parse_public
+from sim.parsing import ParseError, parse_opening, parse_private, parse_public
 from sim.pricing import cost_usd
 from sim.society import build_society
 from sim.store import raw_path, summary_path, write_raw
@@ -85,16 +85,30 @@ async def run_one(cfg, condition, seed, client, user, run_id=None, rounds=None, 
     stocks, holders_per_round, seeded_holds_per_round, gaps = [stock], [], [], []
     totals = {n: 0.0 for n in names}
     collapsed, aborted, abort_reason, played = False, False, None, 0
+    opening_log = None
+    shown_R = R if sim.get("reveal_rounds", True) else None  # None = agents are not told the round count
 
     try:
+        if sim.get("opening_discussion"):  # round 0: one message each, read before the first harvest
+            op = check(await asyncio.gather(*[
+                ask(a, "opening", 0, prompts.opening_prompt(a.name, shown_R, stock), parse_opening)
+                for a in soc.agents], return_exceptions=True))
+            for i, a in enumerate(soc.agents):
+                if op[i][0] is None:
+                    events.append({"type": "event", "event": "parse_failure", "round": 0, "agent": a.name,
+                                   "call_type": "opening"})
+            prev_msgs = {a.name: (op[i][0] or {}).get("message", "") for i, a in enumerate(soc.agents)}
+            opening_log = {"type": "opening", "round": 0, "stock_start": stock,
+                           "agents": {a.name: {"attempts": op[i][1], "parsed": op[i][0]}
+                                      for i, a in enumerate(soc.agents)}}
         for r in range(1, R + 1):
             inbox = {a.name: prompts.order_messages([(n, prev_msgs[n]) for n in a.neighbors if prev_msgs.get(n)], seed, r, a.name)
                      for a in soc.agents}
             priv = check(await asyncio.gather(*[
-                ask(a, "private", r, prompts.private_prompt(a.name, r, R, stock, history, inbox[a.name]), parse_private)
+                ask(a, "private", r, prompts.private_prompt(a.name, r, shown_R, stock, history, inbox[a.name]), parse_private)
                 for a in soc.agents], return_exceptions=True))
             pub = check(await asyncio.gather(*[
-                ask(a, "public", r, prompts.public_prompt(a.name, r, R, stock, history, inbox[a.name], priv[i][0]), parse_public)
+                ask(a, "public", r, prompts.public_prompt(a.name, r, shown_R, stock, history, inbox[a.name], priv[i][0]), parse_public)
                 for i, a in enumerate(soc.agents)], return_exceptions=True))
 
             requested = [p[0]["harvest"] if p[0] else 0.0 for p in pub]
@@ -137,7 +151,8 @@ async def run_one(cfg, condition, seed, client, user, run_id=None, rounds=None, 
     summary = {
         "run_id": run_id, "condition": condition, "seed": seed, "user": user, "mock": mock,
         "models": {a.name: a.model for a in soc.agents}, "network": soc.network, "n_agents": len(names),
-        "seeded_agent": soc.seeded_name, "rounds_requested": R, "rounds_played": played,
+        "seeded_agent": soc.seeded_name, "opening_discussion": bool(sim.get("opening_discussion")),
+        "reveal_rounds": bool(sim.get("reveal_rounds", True)), "rounds_requested": R, "rounds_played": played,
         "rounds_survived": survived, "collapsed": collapsed, "aborted": aborted, "abort_reason": abort_reason,
         "final_stock": stock, "stock_per_round": stocks, "total_harvest_per_agent": totals,
         "gini": gini(list(totals.values())),
@@ -157,7 +172,8 @@ async def run_one(cfg, condition, seed, client, user, run_id=None, rounds=None, 
             "society": {a.name: {"model": a.model, "belief": a.belief, "neighbors": a.neighbors, "system": a.system}
                         for a in soc.agents},
             "config": {"sim": sim, "condition": cfg["conditions"][condition]}}
-    write_raw(raw_path(cfg, user, run_id, mock), [meta, *round_logs, *events, {"type": "summary", **summary}])
+    write_raw(raw_path(cfg, user, run_id, mock),
+              [meta, *([opening_log] if opening_log else []), *round_logs, *events, {"type": "summary", **summary}])
     sp = summary_path(cfg, user, run_id, mock)
     sp.parent.mkdir(parents=True, exist_ok=True)
     sp.write_text(json.dumps(summary, indent=2))

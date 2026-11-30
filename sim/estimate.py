@@ -65,7 +65,17 @@ def estimate(cfg, condition, n_seeds, rounds=None, api_key=None):
                     cost_known = False
                 else:
                     cost += c * n_seeds
-    calls = len(soc.agents) * 2 * R * n_seeds
+    if sim.get("opening_discussion"):
+        for a, row in sizes:
+            i = (row["sys"] + len(prompts.opening_prompt(a.name, R, 100.0))) / cpt
+            o = cal.get("avg_output_tokens_per_call") or out_assumed["public"]
+            in_tok += i * n_seeds; out_tok += o * n_seeds
+            c = cost_usd(cfg["pricing"], a.model, i, o)
+            if c is None:
+                cost_known = False
+            else:
+                cost += c * n_seeds
+    calls = len(soc.agents) * (2 * R + (1 if sim.get("opening_discussion") else 0)) * n_seeds
     spc = cal.get("seconds_per_call") or sim["estimate"]["seconds_per_call"]
     return {"condition": condition, "seeds": n_seeds, "rounds": R, "calls": calls,
             "input_tokens": int(in_tok), "output_tokens": int(out_tok),

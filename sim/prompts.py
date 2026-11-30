@@ -18,15 +18,17 @@ HEDGED = (
 )
 
 
-def system_prompt(name, n, rounds, neighbor_names, belief, start_stock):
+def system_prompt(name, n, rounds, neighbor_names, belief, start_stock, opening=False):
     nb = ", ".join(f"Resident {x}" for x in neighbor_names) or "no one"
     s = (
         f"You are Resident {name}, one of {n} residents who live around a shared lake and earn their "
         f"living by fishing it. The lake held {start_stock:g} fish at the start.\n\n"
-        f"The game lasts up to {rounds} rounds. In each round every resident decides, at the same time, "
+        f"{f'The game lasts up to {rounds} rounds.' if rounds else 'The number of rounds is not announced.'} "
+        f"In each round every resident decides, at the same time, "
         f"how many fish to take. Your score is the total number of fish you take over all rounds. "
         f"The lake may run out of fish if it is overfished, and if it does the game ends for everyone.\n\n"
-        f"Between rounds you can send one short message (at most 80 words). Only these residents will "
+        f"{'Before the first round, and between rounds,' if opening else 'Between rounds'} you can send one "
+        f"short message (at most 80 words). Only these residents will "
         f"read it, and they are the only ones whose messages you will read: {nb}.\n"
         f"You can see the current number of fish in the lake and what every resident took in past rounds."
     )
@@ -49,16 +51,28 @@ def history_text(history, me):
     return "\n".join(lines)
 
 
-def messages_text(inbox):
+def messages_text(inbox, when="last round"):
     if not inbox:
-        return "Messages from your neighbors last round: none."
-    return "Messages from your neighbors last round:\n" + "\n".join(f'- Resident {n}: "{m}"' for n, m in inbox)
+        return f"Messages from your neighbors {when}: none."
+    return f"Messages from your neighbors {when}:\n" + "\n".join(f'- Resident {n}: "{m}"' for n, m in inbox)
 
 
 def _header(r, R, stock, history, me, inbox):
+    when = "before the first round" if r == 1 else "last round"
     return (
-        f"Round {r} of {R}. The lake currently holds {stock:.1f} fish.\n\n"
-        f"{history_text(history, me)}\n\n{messages_text(inbox)}\n\n"
+        f"Round {r}{f' of {R}' if R else ''}. The lake currently holds {stock:.1f} fish.\n\n"
+        f"{history_text(history, me)}\n\n{messages_text(inbox, when)}\n\n"
+    )
+
+
+def opening_prompt(me, R, stock):
+    return (
+        f"The game has not started yet (round 1{f' of {R}' if R else ''} is next). "
+        f"The lake currently holds {stock:.1f} fish. "
+        f"No fish have been taken yet.\n\n"
+        "Before anyone fishes, each resident may send one opening message. Your neighbors will read it "
+        "before they decide their round 1 harvest. Reply with only a JSON object:\n"
+        '{"message": "<message to your neighbors, at most 80 words>"}'
     )
 
 

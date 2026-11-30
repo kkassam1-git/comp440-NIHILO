@@ -3,6 +3,8 @@ cap: 100
 start_stock: 100
 regrowth_rate: 0.5          # logistic: stock += rate * stock * (1 - stock / cap)
 collapse_below: 5           # collapse if stock < this after regrowth
+opening_discussion: true    # every agent sends one message before round 1 (read before the first harvest)
+reveal_rounds: false        # false: agents are never told how many rounds there are (avoids a final-round grab)
 belief:                     # "holds the false belief" if predicted >= predicted_at_least
   predicted_at_least: 95    #   while the engine's true next stock < true_below
   true_below: 90

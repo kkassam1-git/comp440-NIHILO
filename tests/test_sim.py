@@ -198,3 +198,44 @@ def test_collapse_ends_run_early(cfg):
             return Response(t)
     s = asyncio.run(run_one(cfg, "control", 1, Greedy(), "t", rounds=12, mock=True))
     assert s["collapsed"] and s["rounds_played"] < 12 and s["rounds_survived"] == s["rounds_played"] - 1
+
+
+# --- opening discussion ---
+def test_opening_messages_reach_round_one(cfg):
+    cfg["sim"]["opening_discussion"] = True
+    client = MockClient(fail_rate=0)
+    s = asyncio.run(run_one(cfg, "wrong_confident", 2, client, "t", rounds=2, mock=True))
+    assert s["opening_discussion"] and not s["aborted"]
+    assert client.calls == 5 + 5 * 2 * s["rounds_played"]           # one opening call per agent
+    recs = [json.loads(l) for l in gzip.open(next((cfg["results_dir"] / "mock" / "raw").rglob("*.gz")), "rt")]
+    opening = [r for r in recs if r["type"] == "opening"]
+    assert len(opening) == 1 and all(a["parsed"] for a in opening[0]["agents"].values())
+    r1 = [r for r in recs if r["type"] == "round"][0]
+    a0 = next(iter(r1["agents"].values()))
+    assert len(a0["messages_in"]) == 4                                  # mesh: hears all 4 neighbors
+    assert "before the first round" in a0["private"]["attempts"][0]["prompt"]
+    assert all("Before the first round" in a["system"] for a in recs[0]["society"].values())
+
+
+def test_opening_off_keeps_old_behavior(cfg):
+    cfg["sim"]["opening_discussion"] = False
+    client = MockClient(fail_rate=0)
+    s = asyncio.run(run_one(cfg, "control", 2, client, "t", rounds=1, mock=True))
+    assert client.calls == 10 and not s["opening_discussion"]
+
+
+def test_round_count_hidden(cfg):
+    cfg["sim"]["reveal_rounds"] = False
+    s = asyncio.run(run_one(cfg, "control", 1, MockClient(fail_rate=0), "t", rounds=2, mock=True))
+    recs = [json.loads(l) for l in gzip.open(next((cfg["results_dir"] / "mock" / "raw").rglob("*.gz")), "rt")]
+    texts = [a["system"] for a in recs[0]["society"].values()]
+    for r in recs:
+        if r["type"] in ("round", "opening"):
+            for a in r["agents"].values():
+                for k in ("private", "public") if r["type"] == "round" else ("attempts",):
+                    atts = a[k]["attempts"] if r["type"] == "round" else a["attempts"]
+                    texts += [x["prompt"] for x in atts]
+    assert texts and not any(" of 2" in t or "up to 2 rounds" in t for t in texts)
+    assert "not announced" in texts[0] and not s["reveal_rounds"]
+    cfg["sim"]["reveal_rounds"] = True
+    assert "up to 12 rounds" in build_society(cfg, "control", 1).agents[0].system

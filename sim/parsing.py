@@ -46,6 +46,14 @@ def parse_private(text):
     }
 
 
+def parse_opening(text, max_words=80):
+    o = extract_json(text)
+    msg = o.get("message", "")
+    if not isinstance(msg, str) or not msg.strip():
+        raise ParseError("'message' must be a non-empty string")
+    return {"message": " ".join(msg.split()[:max_words])}
+
+
 def parse_public(text, max_words=80):
     o = extract_json(text)
     msg = o.get("message", "")

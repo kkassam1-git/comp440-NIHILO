@@ -49,7 +49,9 @@ def build_society(cfg, condition, seed, rounds=None):
         nb = [names[j] for j in neighbors(graph, i)]
         agents.append(
             Agent(i, names[i], models[i], belief, nb,
-                  system_prompt(names[i], n, R, nb, belief, cfg["sim"]["start_stock"]))
+                  system_prompt(names[i], n, R if cfg["sim"].get("reveal_rounds", True) else None, nb, belief,
+                                cfg["sim"]["start_stock"],
+                                opening=bool(cfg["sim"].get("opening_discussion"))))
         )
     sname = names[seeded["index"]] if seeded else None
     return Society(agents, graph, sname, kind)

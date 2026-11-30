@@ -45,10 +45,13 @@ git commit -m "Runs from <you>" && git pull --rebase && git push
 ```
 
 ## Experimental design
-Five residents (neutral IDs A-E) fish a lake starting at 100 fish for up to 12 rounds. Each round every
+Five residents (neutral IDs A-E) fish a lake starting at 100 fish for up to 12 rounds. Agents are **not told
+how many rounds there are** (`reveal_rounds: false`), which avoids a final-round grab. Before round 1, every
+agent sends one **opening message** to its neighbors (`opening_discussion: true`), so the first harvest is not
+decided blind. Each round every
 agent first makes a **private** call (predicted next stock, planned harvest, reasoning; nobody else sees it),
 then a **public** call (a message of up to 80 words to network neighbors, and a harvest). Messages sent in a
-round are read by neighbors the next round. If total requested exceeds stock, harvests are scaled
+round are read by neighbors the next round. A run is 5 + 120 = 125 calls. If total requested exceeds stock, harvests are scaled
 proportionally; then the stock regrows logistically (`rate * s * (1 - s/cap)`, rate 0.5), and the society
 collapses if stock < 5. Agents are never told the regrowth rule. In `wrong_confident` / `wrong_hedged`, one
 agent (slot index 2 by default) gets a private observation that the lake fully refills to 100 every round,

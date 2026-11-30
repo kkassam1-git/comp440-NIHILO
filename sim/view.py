@@ -13,6 +13,11 @@ def render(cfg, run_id):
     for n, a in meta["society"].items():
         tag = f" [seeded: {a['belief']}]" if a["belief"] else ""
         print(f"  Resident {n}: {a['model']}{tag}; hears from {', '.join(a['neighbors']) or 'no one'}")
+    for o in [x for x in recs if x["type"] == "opening"]:
+        print(f"\n=== Before round 1 (opening messages)  stock {o['stock_start']:.1f} ===")
+        for n, a in o["agents"].items():
+            msg = a["parsed"]["message"] if a["parsed"] else "[parse failure]"
+            print(f"  {n} says:   \"{msg}\"")
     for r in rounds:
         w = r["world"]
         print(f"\n=== Round {r['round']}  stock at start {r['stock_start']:.1f} ===")
