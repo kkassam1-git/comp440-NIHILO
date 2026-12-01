@@ -6,7 +6,7 @@ import sys
 
 from dotenv import load_dotenv
 
-from sim import aggregate, calibration, estimate as est, plot, view
+from sim import aggregate, analyze, calibration, estimate as est, interactions, plot, view
 from sim.client import AnthropicClient, BudgetedClient, CachingClient, MockClient
 from sim.config import ROOT, load_config
 from sim.runner import run_one
@@ -71,6 +71,11 @@ def main(argv=None):
     r.add_argument("--budget", type=float, help="override budget_usd for this session")
     for name in ("aggregate", "plot"):
         sp = sub.add_parser(name); sp.add_argument("--mock", action="store_true", help="read results/mock instead")
+    an = sub.add_parser("analyze", help="label every message (heuristic + LLM judge) -> results/analysis/messages.csv")
+    an.add_argument("--no-llm", action="store_true", help="heuristic labels only, no API calls")
+    an.add_argument("--mock", action="store_true"); an.add_argument("--budget", type=float, default=1.0)
+    ia = sub.add_parser("interactions", help="figures about agreement/disagreement and belief spread")
+    ia.add_argument("--mock", action="store_true")
     v = sub.add_parser("view"); v.add_argument("--run", required=True)
     args = p.parse_args(argv)
 
@@ -94,5 +99,11 @@ def main(argv=None):
         aggregate.run(cfg, args.mock)
     elif args.cmd == "plot":
         plot.run(cfg, args.mock)
+    elif args.cmd == "analyze":
+        if not args.no_llm and (not key or key == PLACEHOLDER_KEY):
+            sys.exit("SIM_ANTHROPIC_API_KEY is not set (or use --no-llm).")
+        analyze.run(cfg, key, args.mock, use_llm=not args.no_llm, budget=args.budget)
+    elif args.cmd == "interactions":
+        interactions.run(cfg, args.mock)
     elif args.cmd == "view":
         view.render(cfg, args.run)
