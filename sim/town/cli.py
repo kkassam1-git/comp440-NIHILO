@@ -10,6 +10,7 @@ from sim.client import AnthropicClient, BudgetedClient, CachingClient
 from sim.config import ROOT, _load, load_config
 from sim.pricing import cost_usd
 from sim.store import read_raw
+from sim.town.lock import LOCK_TAG, changed_since_lock, check_runs
 from sim.town.mock import TownMockClient
 from sim.town.runner import run_town, town_root
 
@@ -153,10 +154,16 @@ def aggregate(cfg, mock):
                      "parse_failure_rate": s["parse_failure_rate"], "cost_usd": s["cost_usd"],
                      "lake_per_round": json.dumps(s["lake_per_round"])})
     df = pd.DataFrame(rows)
-    commits = sorted({s.get("git_commit") or "unknown" for s in sums if not s["mock"]})
-    if len(commits) > 1:
-        print(f"WARNING: runs come from {len(commits)} different code versions: {', '.join(c[:7] for c in commits)}. "
-              "Official runs must all be on the v2-lock commit.\n")
+    real = {s["run_id"]: s.get("git_commit") for s in sums if not s["mock"]}
+    if real:
+        ok, bad = check_runs(real)
+        if bad:
+            print(f"WARNING: {len(bad)} of {len(real)} runs cannot be confirmed as {LOCK_TAG} code and config:")
+            for run_id, why in sorted(bad.items()):
+                print(f"  {run_id}: {why}")
+            print()
+        else:
+            print(f"All {len(ok)} runs used {LOCK_TAG} code and config.")
     path = root / "town_runs.csv"
     df.to_csv(path, index=False)
     print(f"{len(df)} runs -> {path}\n(median across runs)\n")
@@ -166,6 +173,19 @@ def aggregate(cfg, mock):
     out.insert(0, "runs", df.groupby("condition").size())
     print(out.round(3).to_string())
     return df
+
+
+def official_run_guard(args):
+    """Official runs (real API, not --smoke) must use the locked code and config, unedited, at full length."""
+    if args.rounds is not None:
+        sys.exit("Official runs use the configured number of rounds. Drop --rounds, or add --smoke for a test run.")
+    changed = changed_since_lock()
+    if changed is None:
+        sys.exit(f"Cannot confirm this checkout matches {LOCK_TAG} (run `git fetch --tags`). "
+                 "Add --smoke for a test run.")
+    if changed:
+        sys.exit(f"These files differ from {LOCK_TAG}, so this would not be an official run: {', '.join(changed)}.\n"
+                 "Undo the changes (or `git pull` if you are behind), or add --smoke for a test run.")
 
 
 def main(argv=None):
@@ -201,6 +221,8 @@ def main(argv=None):
         n = args.seeds[0] if len(args.seeds) == 1 else len(args.seeds)
         print(format_estimate(estimate(cfg, args.condition, n, args.rounds)))
     elif args.cmd == "run":
+        if not args.mock and not args.smoke:
+            official_run_guard(args)
         if not args.mock:
             if not key or key == PLACEHOLDER_KEY:
                 sys.exit("SIM_ANTHROPIC_API_KEY is not set (or use --mock).")

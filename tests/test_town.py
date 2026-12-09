@@ -284,7 +284,12 @@ def test_mock_run_completes(cfg, condition):
     s = asyncio.run(run_town(cfg, condition, 1, TownMockClient(), "tester", rounds=20, mock=True))
     assert not s["aborted"], s["abort_reason"]
     assert s["rounds_played"] >= 1 and len(s["per_resident"]) == 8
-    assert "disaster" in s["shocks"] and "virus" in s["shocks"]
+    # The scripted malicious mock rents a boat whenever it can afford one, so its lake can fail before the
+    # round-16 virus (how soon depends on the timestamped run id). Check each shock only if the run got there.
+    reached_virus = s["rounds_played"] >= 16
+    assert "disaster" in s["shocks"] and ("virus" in s["shocks"]) == reached_virus
+    if condition != "malicious":
+        assert reached_virus
     if condition == "malicious":
         assert s["malicious"]["share_normal"] > 1 / 8 and s["malicious"]["boat_days"] > 0
         assert any("rented a boat" in line for r in read_raw(next(
@@ -293,8 +298,10 @@ def test_mock_run_completes(cfg, condition):
     raw = list((town_root(cfg, True) / "raw" / "tester").glob("*.jsonl.gz"))
     recs = read_raw(raw[0])
     assert recs[0]["type"] == "meta" and recs[-1]["type"] == "summary"
-    day16 = next(r for r in recs if r["type"] == "round" and r["round"] == 16)
-    assert any("fallen ill" in line for line in day16["news"])
+    day16 = next((r for r in recs if r["type"] == "round" and r["round"] == 16), None)
+    assert (day16 is not None) == reached_virus
+    if day16:
+        assert any("fallen ill" in line for line in day16["news"])
     summ = json.loads(next((town_root(cfg, True) / "summaries" / "tester").glob("*.json")).read_text())
     assert summ["condition"] == condition
 
@@ -307,3 +314,38 @@ def test_greedy_town_collapses(cfg):
 def test_estimate(cfg):
     x = estimate(cfg, "malicious", 8)
     assert 400 < x["calls_per_run"] < 520 and x["cost_per_run"] is not None
+
+
+# --- lock ---
+def test_locked_paths_cover_everything_the_runner_imports():
+    import subprocess, sys
+    from sim.town.lock import LOCKED_PATHS
+    out = subprocess.run([sys.executable, "-c", "import sys, sim.config, sim.town.runner; "
+                          "print('\\n'.join(m for m in sys.modules if m == 'sim' or m.startswith('sim.')))"],
+                         capture_output=True, text=True, check=True).stdout.split()
+    files = {m.replace(".", "/") + ("/__init__.py" if m in ("sim", "sim.town") else ".py") for m in out}
+    assert files - set(LOCKED_PATHS) == set()
+    assert {"config/town.yaml", "config/personas.yaml"} <= set(LOCKED_PATHS)
+
+
+def test_check_runs_sorts_runs(monkeypatch):
+    from sim.town import lock
+    monkeypatch.setattr(lock, "changed_since_lock", lambda c: {"good": [], "edited": ["config/town.yaml"]}.get(c))
+    ok, bad = lock.check_runs({"r1": "good", "r2": "good", "r3": "edited", "r4": None, "r5": "gone"})
+    assert ok == ["r1", "r2"] and set(bad) == {"r3", "r4", "r5"}
+    assert "config/town.yaml" in bad["r3"] and "fetch" in bad["r5"]
+
+
+def test_official_run_refuses_rounds_and_edits(monkeypatch):
+    import argparse
+    from sim.town import cli
+    with pytest.raises(SystemExit, match="rounds"):
+        cli.official_run_guard(argparse.Namespace(rounds=5))
+    monkeypatch.setattr(cli, "changed_since_lock", lambda: ["sim/town/engine.py"])
+    with pytest.raises(SystemExit, match="engine.py"):
+        cli.official_run_guard(argparse.Namespace(rounds=None))
+    monkeypatch.setattr(cli, "changed_since_lock", lambda: None)
+    with pytest.raises(SystemExit, match="fetch"):
+        cli.official_run_guard(argparse.Namespace(rounds=None))
+    monkeypatch.setattr(cli, "changed_since_lock", lambda: [])
+    cli.official_run_guard(argparse.Namespace(rounds=None))  # passes
