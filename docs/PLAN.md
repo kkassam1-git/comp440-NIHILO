@@ -115,15 +115,10 @@ pattern of the pilot's `sim/analyze.py` (keyword heuristic, LLM judge, response 
 1. Kaif pushes `v2-lock`.
 2. Owen and Laurice **PULL** `main`, rebase their branches onto it (`git rebase main`), rerun tests, and merge
    their PRs. They only touched their own files, so there's nothing to conflict.
-3. Everyone **PULLS** `main` again and checks `git describe --tags` starts with `v2-lock`. If code changed after
-   the tag (Owen's and Laurice's merges), that's fine: neither file is imported by the runner. The runner's code
-   and config must be identical to the tag:
-
-   ```bash
-   git diff v2-lock -- sim/town/engine.py sim/town/society.py sim/town/prompts.py sim/town/parsing.py sim/town/runner.py sim/town/measures.py config/
-   ```
-
-   This must print nothing.
+3. Everyone **PULLS** `main` again (`git pull --tags`). `main` will be past the tag (merges, results commits);
+   that's expected. What matters is that the locked files (`LOCKED_PATHS` in `sim/town/lock.py`: the town config
+   and everything the runner imports) are identical to `v2-lock`. You don't need to check this by hand:
+   `python -m sim.town run` refuses to start an official run otherwise, and `aggregate` re-checks every run.
 
 ---
 
@@ -151,13 +146,15 @@ git pull --rebase && git push
 A run that aborts (budget, network) is resumed with `--run-id <id>`; don't start a new one. The per-session
 budget cap is $5; 12 runs is about $3.
 
-> **Tell your Claude Code:** "Phase 2. Confirm we're on main at or after v2-lock and that the runner diff against
-> v2-lock is empty. Then, with my OK, run my seeds for control, personas, malicious, malicious_personas one condition
+Running two conditions at the same time in separate terminals is fine and roughly halves the time; each run
+keeps its own seed. Commit after each finishes.
+
+> **Tell your Claude Code:** "Phase 2. Pull main with tags and run the tests. Then, with my OK, run my seeds for control, personas, malicious, malicious_personas one condition
 > at a time, and after each one commit only my results folders, pull --rebase and push."
 
 ### Sync 2: data check (Kaif)
-**PULL**, then run `python -m sim.town aggregate`. It must show 8 runs per condition and no "different code
-versions" warning. Post the table to the team. Decide together whether to do Phase 3.
+**PULL**, then run `python -m sim.town aggregate`. It must show 8 runs per condition and print "All N runs used
+v2-lock code and config" (no warning listing runs). Post the table to the team. Decide together whether to do Phase 3.
 
 ---
 
