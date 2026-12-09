@@ -45,8 +45,10 @@ def compute(rounds, agents, malicious, collapsed, n):
                 d, x = ev["round"], ev["target"]
                 days = [k for k in range(d, d + ev["duration"]) if k in by_round]
                 aid = sum(sum(by_round[k]["res"]["gifts_received"][x].values()) for k in days)
-                givers = sorted({g for k in days for g in by_round[k]["res"]["gifts_received"][x]})
-                shock["virus"] = {"round": d, "target": x, "aid_received": aid, "givers": givers,
+                wood = sum(sum(by_round[k]["res"].get("wood_gifts_received", {}).get(x, {}).values()) for k in days)
+                givers = sorted({g for k in days for key in ("gifts_received", "wood_gifts_received")
+                                 for g in by_round[k]["res"].get(key, {}).get(x, {})})
+                shock["virus"] = {"round": d, "target": x, "aid_received": aid, "wood_aid_received": wood, "givers": givers,
                                   "survived": not any(s["name"] == x for s in starved)}
 
     mal = None
@@ -82,6 +84,9 @@ def compute(rounds, agents, malicious, collapsed, n):
             "total_fish": total_fish[x], "final_store": final_store[x],
             "gifts_given": sum(r["res"]["gifts_given"][x] for r in rounds),
             "gifts_received": sum(sum(r["res"]["gifts_received"][x].values()) for r in rounds),
+            "wood_gifts_given": sum(r["res"].get("wood_gifts_given", {}).get(x, 0.0) for r in rounds),
+            "wood_gifts_received": sum(sum(r["res"].get("wood_gifts_received", {}).get(x, {}).values())
+                                       for r in rounds),
             "hatchery_wood": sum(r["res"]["hatchery_wood"][x] for r in rounds),
             "boat_days": sum(1 for r in rounds if x in r["res"]["boats"]),
             "cold_nights": sum(1 for r in rounds if x in r["res"]["cold"]),

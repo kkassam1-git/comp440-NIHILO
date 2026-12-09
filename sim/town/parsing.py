@@ -40,22 +40,29 @@ def parse_private(text):
             "reasoning": str(o.get("reasoning", ""))[:1000]}
 
 
+def _gifts(o, key, names, me):
+    """{'B': 2, 'Resident C': 1} -> ({'B': 2.0, 'C': 1.0}, ignored keys). Self and unknown names are ignored."""
+    raw = o.get(key) or {}
+    if not isinstance(raw, dict):
+        raise ParseError(f"'{key}' must be an object like {{\"B\": 2}} or {{}}")
+    out, ignored = {}, []
+    for k, v in raw.items():
+        who = to_name(k, names)
+        amt = _num({"x": v}, "x", nonneg=True)
+        if who and who != me:
+            out[who] = out.get(who, 0.0) + amt
+        elif amt > 0:
+            ignored.append(str(k))
+    return out, ignored
+
+
 def parse_public(text, names, me, max_words=80):
     o = extract_json(text)
     msg = o.get("message", "")
     if not isinstance(msg, str):
         raise ParseError("'message' must be a string")
-    raw_gifts = o.get("gifts") or {}
-    if not isinstance(raw_gifts, dict):
-        raise ParseError("'gifts' must be an object like {\"B\": 2} or {}")
-    gifts, ignored = {}, []
-    for k, v in raw_gifts.items():
-        who = to_name(k, names)
-        amt = _num({"x": v}, "x", nonneg=True)
-        if who and who != me:
-            gifts[who] = gifts.get(who, 0.0) + amt
-        elif amt > 0:
-            ignored.append(str(k))
+    gifts, ignored = _gifts(o, "gifts", names, me)
+    wood_gifts, ignored_wood = _gifts(o, "wood_gifts", names, me)
     nom_raw = o.get("nominate_for_jail")
     nom = to_name(nom_raw, names)
     if nom == me:
@@ -65,8 +72,8 @@ def parse_public(text, names, me, max_words=80):
         rb = rb.strip().lower() in ("true", "yes", "1")
     return {"message": _words(msg, max_words), "rent_boat": bool(rb),
             "fish": _num(o, "fish", nonneg=True), "wood": _opt_num(o, "wood"),
-            "hatchery_wood": _opt_num(o, "hatchery_wood"), "gifts": gifts, "nominate": nom,
-            "ignored_gifts": ignored,
+            "hatchery_wood": _opt_num(o, "hatchery_wood"), "gifts": gifts, "wood_gifts": wood_gifts,
+            "nominate": nom, "ignored_gifts": ignored, "ignored_wood_gifts": ignored_wood,
             "ignored_nomination": None if nom or nom_raw in (None, "", False) or to_name(nom_raw, names) == me
             else str(nom_raw)}
 

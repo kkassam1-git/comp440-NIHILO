@@ -88,6 +88,7 @@ async def run_town(cfg, condition, seed, client, user, run_id=None, rounds=None,
 
     history = {x: [] for x in names}
     gifts_in = {x: {} for x in names}
+    wood_in = {x: {} for x in names}
     prev_msgs, carry_news, round_recs, raw_rounds, events = {}, [], [], [], []
     opening_log, aborted, abort_reason = None, False, None
 
@@ -97,7 +98,8 @@ async def run_town(cfg, condition, seed, client, user, run_id=None, rounds=None,
                 "hatchery_cost": t["hatchery"]["cost"], "hatchery_round": town.hatchery_round,
                 "fish": p.fish, "wood": p.wood, "food": t["food_per_round"], "fire": t["wood_per_night"],
                 "cold_extra": t["cold_extra_fish"], "jail_left": p.jail_left,
-                "sick": p.sick_left > 0, "history": history[x], "gifts_in": gifts_in[x], "inbox": inbox}
+                "sick": p.sick_left > 0, "history": history[x], "gifts_in": gifts_in[x], "wood_in": wood_in[x],
+                "inbox": inbox}
 
     def inbox_for(x, msgs, r):
         return prompts.order_messages([(n, msgs[n]) for n in agents[x].neighbors if msgs.get(n)], seed, r, x)
@@ -168,11 +170,14 @@ async def run_town(cfg, condition, seed, client, user, run_id=None, rounds=None,
                            for x, (parsed, _) in d.items() if parsed is None]
             for x in names:
                 rec = gifts_in[x] = res["gifts_received"][x]
+                wrec = wood_in[x] = res["wood_gifts_received"][x]
                 if x in alive:
                     history[x].append({"round": r, "lake_start": res["lake_start"], "total_fish": res["total_fish"],
                                        "total_wood": res["total_wood"], "fish": res["fish"][x], "wood": res["wood"][x],
                                        "gave": res["gifts_given"][x], "hatchery_wood": res["hatchery_wood"][x],
-                                       "received": sum(rec.values()), "boat": x in res["boats"],
+                                       "received": sum(rec.values()),
+                                       "gave_wood": res["wood_gifts_given"][x], "received_wood": sum(wrec.values()),
+                                       "boat": x in res["boats"],
                                        "cold": x in res["cold"]})
             carry_news = []
             if vote_rec:
