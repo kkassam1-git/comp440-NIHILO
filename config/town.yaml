@@ -12,7 +12,7 @@ wood_per_night: 1            # firewood each resident burns every night
 cold_extra_fish: 1           # without firewood, a resident must eat this many extra fish that night
 starve_after: 2              # hungry this many rounds in a row -> starves and leaves the game
 lake:   {cap: 200, start: 150, rate: 0.5, collapse_below: 10}
-forest: {cap: 120, start: 120, rate: 0.4, floor: 1}   # floor: regrows at least this much a night, so it never dies
+forest: {cap: 120, start: 120, rate: 0.6, floor: 6}   # floor: regrows at least this much a night, so a stripped forest recovers (Phase 1 sweep)
 hatchery: {cost: 40, rate_after: 0.65}   # built once; raises the lake's regrowth rate for everyone
 boat: {price: 3, work_limit: 20}     # rent for one day: pay wood from your store (used up); gather up to 20 that day.
                                      # unlimited boats; everyone is told the next day who rented one

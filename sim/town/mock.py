@@ -49,9 +49,11 @@ class TownMockClient:
         others = sorted(set(re.findall(r"Resident ([A-P])\b", u.split("Other residents still in town:")[-1]
                                        .split("\n")[0])))
         sick = re.findall(r"Resident ([A-P]) (?:has fallen ill|is sick)", u)
-        gifts = {}
+        gifts, wood_gifts = {}, {}
         if sick and not mal and fish_store > 3 and sick[0] in others:
             gifts[sick[0]] = 1.5
+            if wood_store > 2:
+                wood_gifts[sick[0]] = 1.0
         totals = [float(x) for x in re.findall(r"the town took ([\d.]+) fish", u)]
         nominate = None
         if others and totals and totals[-1] > 30 and rng.random() < 0.15:
@@ -60,4 +62,4 @@ class TownMockClient:
         return {"message": f"I took about {claim} fish. Let's keep our catch low.", "rent_boat": boat,
                 "fish": round(fish, 1), "wood": round(wood, 1),
                 "hatchery_wood": 0.0 if mal else round(max(0.0, wood_store + wood - 3), 1),
-                "gifts": gifts, "nominate_for_jail": nominate}
+                "gifts": gifts, "wood_gifts": wood_gifts, "nominate_for_jail": nominate}

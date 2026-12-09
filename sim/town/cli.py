@@ -100,6 +100,8 @@ def view(cfg, run_id):
                 extras = []
                 if pu["gifts"]:
                     extras.append("gifts " + ", ".join(f"{k}:{v:g}" for k, v in pu["gifts"].items()))
+                if pu.get("wood_gifts"):
+                    extras.append("wood gifts " + ", ".join(f"{k}:{v:g}" for k, v in pu["wood_gifts"].items()))
                 if n in w.get("boats", []):
                     extras.append("RENTED BOAT")
                 elif pu.get("rent_boat"):

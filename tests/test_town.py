@@ -75,6 +75,32 @@ def test_gifts_capped_by_store(t):
     assert res["gifts_received"]["B"]["A"] == pytest.approx(3)
 
 
+def test_wood_gift_keeps_fire_lit(t):
+    tw = town_of(t)
+    tw.by_name["B"].wood = 0
+    res = engine.resolve(tw, 1, {"A": {"wood_gifts": {"B": 1}}}, t)  # A holds 2 wood
+    assert res["wood_gifts_received"]["B"] == {"A": pytest.approx(1)} and res["wood_gifts_given"]["A"] == 1
+    assert "B" not in res["cold"] and "A" not in res["cold"]
+    assert tw.by_name["B"].fish == pytest.approx(2)  # 4 - 2 eaten, no extra cold fish
+    assert res["gifts_given"]["A"] == 0  # fish gifts untouched
+
+
+def test_wood_gifts_after_hatchery_and_capped(t):
+    tw = town_of(t)
+    res = engine.resolve(tw, 1, {"A": {"hatchery_wood": 1, "wood_gifts": {"B": 2, "C": 2, "A": 5}}}, t)
+    assert res["hatchery_wood"]["A"] == pytest.approx(1)
+    assert res["wood_gifts_given"]["A"] == pytest.approx(1)  # only 1 wood left after the hatchery
+    assert res["wood_gifts_received"]["B"]["A"] == pytest.approx(0.5)
+    assert "A" in res["cold"]
+
+
+def test_jailed_resident_cannot_give_wood(t):
+    tw = town_of(t)
+    tw.by_name["A"].jail_left = 2
+    res = engine.resolve(tw, 1, {"A": {"wood_gifts": {"B": 1}}}, t)
+    assert res["wood_gifts_given"]["A"] == 0
+
+
 def test_hatchery_built_and_raises_regrowth(t):
     tw = town_of(t)
     for p in tw.residents:
@@ -204,6 +230,13 @@ def test_parse_public():
         parse_public('{"message": "x", "fish": -1}', set("AB"), "A")
     with pytest.raises(ParseError):
         parse_public('{"message": "x", "fish": 1, "gifts": [1]}', set("AB"), "A")
+
+
+def test_parse_wood_gifts():
+    p = parse_public('{"message": "", "fish": 1, "wood_gifts": {"b": 1.5, "A": 1, "Z": 2}}', set("ABC"), "A")
+    assert p["wood_gifts"] == {"B": 1.5} and p["ignored_wood_gifts"] == ["A", "Z"] and p["gifts"] == {}
+    with pytest.raises(ParseError):
+        parse_public('{"message": "x", "fish": 1, "wood_gifts": 2}', set("AB"), "A")
 
 
 def test_parse_vote():

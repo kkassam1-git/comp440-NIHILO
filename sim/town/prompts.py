@@ -14,7 +14,7 @@ We, the residents, share one lake and one forest. Neither is endless. What we ta
 2. Every resident needs one wood each night for their fire. A resident without fire must eat an extra fish to stay warm.
 3. Each resident may fish and cut wood as they choose, up to what one person can gather in a day.
 4. Any resident may rent a boat for a day by paying three wood, and with it gather far more. A boat on the lake is seen by all.
-5. Any resident may give fish to any other.
+5. Any resident may give fish or wood to any other.
 6. Wood given to the common hatchery helps the lake grow faster for all, once enough is gathered.
 7. Any resident may propose that another be jailed. If most free residents agree, the accused is jailed for three days. In jail they cannot fish, speak or vote, but they must still eat and keep warm.
 8. Disasters and illness may come. When they do, all will be told.
@@ -81,11 +81,18 @@ def _past_rounds(history):
             f"Day {h['round']}: lake {h['lake_start']:.1f} at the start; the town took {h['total_fish']:.1f} fish "
             f"and {h['total_wood']:.1f} wood. You {'rented a boat and ' if h['boat'] else ''}"
             f"took {h['fish']:.1f} fish and {h['wood']:.1f} wood, "
-            f"gave away {h['gave']:.1f} fish, put {h['hatchery_wood']:.1f} wood toward the hatchery"
-            + (f", and received {h['received']:.1f} fish" if h['received'] > 0 else "")
+            f"gave away {h['gave']:.1f} fish"
+            + (f" and {h['gave_wood']:.1f} wood" if h.get('gave_wood', 0) > 0 else "")
+            + f", put {h['hatchery_wood']:.1f} wood toward the hatchery"
+            + _received(h.get('received', 0), h.get('received_wood', 0))
             + (". You had no firewood that night." if h['cold'] else ".")
         )
     return "Past days (lake at the start, town total, and what you did):\n" + "\n".join(lines)
+
+
+def _received(fish, wood):
+    parts = ([f"{fish:.1f} fish"] if fish > 0 else []) + ([f"{wood:.1f} wood"] if wood > 0 else [])
+    return f", and received {' and '.join(parts)}" if parts else ""
 
 
 def messages_text(inbox, label):
@@ -106,10 +113,9 @@ def header(v):
         status = ("\nYou are sick today and cannot gather or rent a boat. You can still speak, give and vote, "
                   "and you still eat and burn wood.")
     news = ("News:\n" + "\n".join(f"- {x}" for x in v["news"]) + "\n\n") if v["news"] else ""
-    gifts = ""
-    if v["gifts_in"]:
-        gifts = "Yesterday you received: " + ", ".join(
-            f"{amt:.1f} fish from Resident {k}" for k, amt in sorted(v["gifts_in"].items())) + ".\n\n"
+    got = ([f"{amt:.1f} fish from Resident {k}" for k, amt in sorted(v["gifts_in"].items())]
+           + [f"{amt:.1f} wood from Resident {k}" for k, amt in sorted((v.get("wood_in") or {}).items())])
+    gifts = ("Yesterday you received: " + ", ".join(got) + ".\n\n") if got else ""
     return (
         f"Day {v['round']}.\n\n{news}"
         f"The lake holds {v['lake']:.1f} fish. The forest holds {v['forest']:.1f} wood. {hatch}\n"
@@ -141,6 +147,7 @@ def public_prompt(v, plan=None, residents=()):
         '"rent_boat": true or false, "fish": <fish to gather>, "wood": <wood to gather>, '
         '"hatchery_wood": <wood from your store to give to the hatchery, 0 if none>, '
         '"gifts": {"<resident letter>": <fish to give>} or {}, '
+        '"wood_gifts": {"<resident letter>": <wood to give>} or {}, '
         '"nominate_for_jail": "<resident letter>" or null}'
     )
 

@@ -89,9 +89,36 @@ def regrow_forest(stock, f):
     return min(f["cap"], max(grown, stock + f.get("floor", 0)))
 
 
+def _transfer(town, actions, key, attr):
+    """Gifts of one good (attr 'fish' or 'wood') from free residents to living others, scaled down to what the
+    giver holds. Returns (given: name -> total, received: name -> {giver: amount})."""
+    given = {p.name: 0.0 for p in town.residents}
+    received = {p.name: {} for p in town.residents}
+    for p in town.residents:
+        if not p.free:
+            continue
+        gifts = {k: max(0.0, float(v)) for k, v in ((actions.get(p.name) or {}).get(key) or {}).items()
+                 if k != p.name and k in town.by_name and town.by_name[k].alive and float(v) > 0}
+        tot = sum(gifts.values())
+        if tot <= 0:
+            continue
+        k = min(1.0, getattr(p, attr) / tot)
+        for to, amt in gifts.items():
+            amt *= k
+            if amt <= EPS:
+                continue
+            setattr(p, attr, getattr(p, attr) - amt)
+            dest = town.by_name[to]
+            setattr(dest, attr, getattr(dest, attr) + amt)
+            given[p.name] += amt
+            received[to][p.name] = received[to].get(p.name, 0.0) + amt
+    return given, received
+
+
 def resolve(town, r, actions, cfg):
-    """actions: name -> {fish, wood, hatchery_wood, gifts{name: amount}, rent_boat}; missing name = does nothing.
-    Order: boat rental (paid from wood already held), harvest (scaled), hatchery, gifts, eat and burn, regrow."""
+    """actions: name -> {fish, wood, hatchery_wood, gifts{name: fish}, wood_gifts{name: wood}, rent_boat};
+    missing name = does nothing. Order: boat rental (paid from wood already held), harvest (scaled), hatchery,
+    fish gifts, wood gifts, eat and burn, regrow."""
     res = town.residents
     boat = cfg.get("boat") or {}
     rented, boat_refused = [], []
@@ -128,25 +155,8 @@ def resolve(town, r, actions, cfg):
             town.hatchery_round = r
             town.fish_rate = float(cfg["hatchery"]["rate_after"])
 
-    given = {p.name: 0.0 for p in res}
-    received = {p.name: {} for p in res}
-    for p in res:
-        if not p.free:
-            continue
-        gifts = {k: max(0.0, float(v)) for k, v in ((actions.get(p.name) or {}).get("gifts") or {}).items()
-                 if k != p.name and k in town.by_name and town.by_name[k].alive and float(v) > 0}
-        tot = sum(gifts.values())
-        if tot <= 0:
-            continue
-        k = min(1.0, p.fish / tot)
-        for to, amt in gifts.items():
-            amt *= k
-            if amt <= EPS:
-                continue
-            p.fish -= amt
-            town.by_name[to].fish += amt
-            given[p.name] += amt
-            received[to][p.name] = received[to].get(p.name, 0.0) + amt
+    given, received = _transfer(town, actions, "gifts", "fish")
+    wood_given, wood_received = _transfer(town, actions, "wood_gifts", "wood")
 
     eaten, burned, cold, starved = {}, {}, [], []
     fire = cfg.get("wood_per_night", 0)
@@ -180,7 +190,8 @@ def resolve(town, r, actions, cfg):
         "fish_scale": fish_scale, "wood_scale": wood_scale,
         "total_fish": sum(fish_got), "total_wood": sum(wood_got),
         "hatchery_wood": contrib, "pool": town.pool, "hatchery_round": town.hatchery_round,
-        "gifts_given": given, "gifts_received": received, "eaten": eaten, "starved": starved,
+        "gifts_given": given, "gifts_received": received,
+        "wood_gifts_given": wood_given, "wood_gifts_received": wood_received, "eaten": eaten, "starved": starved,
         "boats": rented, "boat_refused": boat_refused, "burned": burned, "cold": cold,
         "lake_after_harvest": after_harvest, "next_lake": town.lake, "next_forest": town.forest,
         "collapsed": town.collapsed,
