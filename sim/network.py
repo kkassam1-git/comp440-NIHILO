@@ -7,9 +7,11 @@ def build_graph(kind, n):
         return nx.complete_graph(n)
     if kind == "star":  # slot 0 is the hub
         return nx.star_graph(n - 1)
+    if kind == "ring":
+        return nx.cycle_graph(n)
     if kind == "chain":
         return nx.path_graph(n)
-    raise ValueError(f"unknown network '{kind}' (use mesh, star or chain)")
+    raise ValueError(f"unknown network '{kind}' (use mesh, ring, star or chain)")
 
 
 def neighbors(graph, slot):

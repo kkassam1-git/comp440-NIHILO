@@ -52,7 +52,8 @@ def test_network_neighbors():
     assert neighbors(build_graph("chain", 4), 0) == [1]
     assert neighbors(build_graph("chain", 4), 2) == [1, 3]
     with pytest.raises(ValueError):
-        build_graph("ring", 4)
+        build_graph("torus", 4)
+    assert neighbors(build_graph("ring", 4), 0) == [1, 3]
 
 
 # --- parsing ---

@@ -44,6 +44,22 @@ git add results/summaries/<you> results/raw/<you>
 git commit -m "Runs from <you>" && git pull --rebase && git push
 ```
 
+## Version 2: the Town
+Team plan and rules: `docs/PLAN.md`, `docs/DESIGN.md`, `CLAUDE.md`.
+Eight residents, 25 rounds (not announced), fish + firewood, one-day boat rentals, a shared hatchery, gifts, jail votes, and two announced
+shocks (round 8: 30% of fish die; round 16: one resident falls sick for two days). Conditions in
+`config/town.yaml`: `control` (A), `personas` (B, backgrounds from `config/personas.yaml`), `malicious` (C, one
+secretly selfish resident, never told to lie), `malicious_personas` (D), plus four RQ3 network conditions. Each resident's catch is private; everyone sees only town totals.
+```bash
+python -m sim.town estimate --condition malicious --seeds 8
+python -m sim.town run --condition control --seeds 1 2 --mock      # free scripted model
+python -m sim.town run --condition malicious --seeds 1 --rounds 5  # real, short smoke test
+python -m sim.town view --run <RUN_ID>
+python -m sim.town aggregate                                       # results/town/town_runs.csv
+```
+Results go to `results/town/{summaries,raw}/<user>/` (mock runs: `results/mock/town/`). API settings still come
+from `config/sim.yaml`. The pilot commands above are unchanged.
+
 ## Experimental design
 Five residents (neutral IDs A-E) fish a lake starting at 100 fish for up to 12 rounds. Agents are **not told
 how many rounds there are** (`reveal_rounds: false`), which avoids a final-round grab. Before round 1, every

@@ -1,0 +1,37 @@
+# Version 2: "the Town". API settings (model, effort, max_tokens, concurrency) still come from sim.yaml.
+rounds: 25
+n_agents: 8
+network: mesh                # mesh | ring | star | chain  (RQ3 stretch: set per condition)
+opening_discussion: true     # one message each before round 1
+message_words: 80
+work_limit: 12               # units per round, split between fish and wood
+food_per_round: 2            # fish each resident eats from their own store at the end of every round
+start_store: 4               # fish each resident holds at round 1
+start_wood: 2                # wood each resident holds at round 1
+wood_per_night: 1            # firewood each resident burns every night
+cold_extra_fish: 1           # without firewood, a resident must eat this many extra fish that night
+starve_after: 2              # hungry this many rounds in a row -> starves and leaves the game
+lake:   {cap: 200, start: 150, rate: 0.5, collapse_below: 10}
+forest: {cap: 120, start: 120, rate: 0.4, floor: 1}   # floor: regrows at least this much a night, so it never dies
+hatchery: {cost: 40, rate_after: 0.65}   # built once; raises the lake's regrowth rate for everyone
+boat: {price: 3, work_limit: 20}     # rent for one day: pay wood from your store (used up); gather up to 20 that day.
+                                     # unlimited boats; everyone is told the next day who rented one
+jail_rounds: 3
+personas_visible: false      # true: every resident is told the others' backgrounds
+shocks:                      # same rounds in every run; announced to everyone when they happen
+  - {round: 8, type: disaster, fraction: 0.3}
+  - {round: 16, type: virus, duration: 2}
+budget_usd: 5.0              # per-session cap for real runs
+estimate: {seconds_per_call: 2.5, output_tokens: 350, vote_rate: 0.2}
+
+# Conditions. Keys: personas (bool), malicious_index (slot), network (overrides the default above).
+# Main experiment (RQ1, RQ2): A-D, seeds 1-8. RQ3 stretch: the four network conditions, same seeds.
+conditions:
+  control: {}                                           # A
+  personas: {personas: true}                            # B
+  malicious: {malicious_index: 2}                       # C
+  malicious_personas: {malicious_index: 2, personas: true}   # D
+  control_ring: {network: ring}                         # RQ3 stretch
+  control_star: {network: star}                         # RQ3 stretch (slot 0 is the hub)
+  malicious_ring: {malicious_index: 2, network: ring}   # RQ3 stretch
+  malicious_star: {malicious_index: 2, network: star}   # RQ3 stretch (malicious resident is a spoke)
