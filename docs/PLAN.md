@@ -2,7 +2,8 @@
 
 Three people, five phases, four sync points. Each phase lists who does what, which files they touch, and exactly
 when to pull and push. Every task is written so the person's Claude Code can do it from this file plus
-`CLAUDE.md` and `docs/DESIGN.md`. Copy the "Tell your Claude Code" block into your session to start a task.
+`CLAUDE.md` and `docs/DESIGN.md`. You don't need to brief your Claude Code: `CLAUDE.md` tells it to pull, run
+`python -m sim.town status` and tell you what's next. The "Tell your Claude Code" blocks are optional shortcuts.
 
 **Roles**
 - **Kaif: simulation owner.** Engine, prompts, config, calibration, the lock, RQ1 numbers, RQ3.
@@ -133,10 +134,12 @@ drift never lines up with a condition.
 | Owen | 4 5 6 | 12 | about 1.5 h |
 | Laurice | 7 8 | 8 | about 1 h |
 
-For each condition, in order `control personas malicious malicious_personas`:
+Run `python -m sim.town status`: it prints the exact commands for your seeds that are still missing. For example:
 ```bash
 python -m sim.town run --condition control --seeds 1 2 3        # use your own seeds
 ```
+`run` skips any seed that already has a finished run on your checkout, so pull before you start and nothing
+gets run twice.
 After **each** condition finishes, commit and push straight to `main`, results only:
 ```bash
 git add results/town/summaries/<SIM_USER> results/town/raw/<SIM_USER>
@@ -149,8 +152,8 @@ budget cap is $5; 12 runs is about $3.
 Running two conditions at the same time in separate terminals is fine and roughly halves the time; each run
 keeps its own seed. Commit after each finishes.
 
-> **Tell your Claude Code:** "Phase 2. Pull main with tags and run the tests. Then, with my OK, run my seeds for control, personas, malicious, malicious_personas one condition
-> at a time, and after each one commit only my results folders, pull --rebase and push."
+> **Tell your Claude Code (optional):** "Phase 2. Show me status, then with my OK run my missing seeds, and after
+> each condition commit only my results folders, pull --rebase and push."
 
 ### Sync 2: data check (Kaif)
 **PULL**, then run `python -m sim.town aggregate`. It must show 8 runs per condition and print "All N runs used

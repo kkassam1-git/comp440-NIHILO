@@ -3,6 +3,29 @@
 Project: NIHILO, LLM agent societies (COMP 440). Team: Kaif, Owen, Laurice. Read `docs/DESIGN.md` (what the
 experiment is) and `docs/PLAN.md` (who does what, in which order) before changing anything.
 
+## Start here (every session, before anything else)
+Your user should not have to explain where the project is. Find out yourself:
+1. `git pull --rebase --tags`, then `source .venv/bin/activate` and `python -m pytest -q` (all must pass).
+2. `python -m sim.town status`. It shows whether the locked files still match `v2-lock`, which official runs are
+   done, and the exact commands each person still has to run (they skip seeds that are already done).
+3. Work out who your user is: `SIM_USER` in their `.env` is used in their results folder names (`kkassam` is Kaif,
+   `peroblanch` is Owen). If you can't tell, ask their name. Don't read `.env` to find out.
+4. Tell your user, in a few lines: the current phase, what is already done, and their next task from the list
+   below and `docs/PLAN.md`. Then wait for them to say go. Real runs and the LLM judge cost money: show the
+   estimate and get a clear yes first.
+
+Where each person's work stands (status is the source of truth for runs):
+- **The design is locked** (`v2-lock`, Phase 1 done). The lock check is automatic; there's nothing to set up.
+- **Phase 2 runs (now):** seeds are split Kaif 1-3, Owen 4-6, Laurice 7-8, all four conditions each. Run the
+  commands `status` prints for your user, two conditions at a time is fine, then commit and push only your own
+  results folders (see Git below) after each condition. Never rerun a seed someone else has done.
+- **Owen:** talk analysis (`analyze.py`, `talk_figures.py`) is merged. Next: his Phase 2 runs, then Phase 4's
+  LLM judge pass over all runs after Sync 2 (`docs/PLAN.md`).
+- **Laurice:** Phase 1 is still open: `figures.py` and `labels.py` on branch `laurice/town-figures`
+  (`docs/PLAN.md`, Phase 1), built against mock runs and the real results already on `main`. Her Phase 2 runs
+  (seeds 7-8) can happen alongside; they don't depend on that code.
+- **Kaif:** Phase 2 runs done. Next: Sync 2 (`aggregate` once all 32 runs are in), then RQ1 numbers.
+
 ## Safety
 - Never read, print or edit `.env` (it holds the API key; `.claude/settings.json` blocks it). The key variable is
   `SIM_ANTHROPIC_API_KEY`. `ANTHROPIC_API_KEY` must stay unset in the shell.
@@ -12,7 +35,7 @@ experiment is) and `docs/PLAN.md` (who does what, in which order) before changin
 ## Ownership (do not edit files you don't own; ask the owner instead)
 | Owner | Files |
 | --- | --- |
-| Kaif | `sim/town/engine.py`, `society.py`, `prompts.py`, `parsing.py`, `runner.py`, `measures.py`, `mock.py`, `cli.py`, `lock.py`, `config/town.yaml`, `config/personas.yaml`, `docs/DESIGN.md`, `docs/PLAN.md`, `CLAUDE.md`, `tests/test_town.py`, `README.md`, `docs/report/methods_rq1.md`, `docs/report/rq3.md` |
+| Kaif | `sim/town/engine.py`, `society.py`, `prompts.py`, `parsing.py`, `runner.py`, `measures.py`, `mock.py`, `cli.py`, `lock.py`, `status.py`, `config/town.yaml`, `config/personas.yaml`, `docs/DESIGN.md`, `docs/PLAN.md`, `CLAUDE.md`, `tests/test_town.py`, `README.md`, `docs/report/methods_rq1.md`, `docs/report/rq3.md` |
 | Owen | `sim/town/analyze.py`, `sim/town/talk_figures.py`, `tests/test_town_analyze.py`, `tests/test_town_talk_figures.py`, `tests/town_synth.py`, `results/town/talk_figures/`, `results/town/analysis/messages.csv`, `results/town/analysis/runs_talk.csv`, `docs/report/talk_analysis.md` |
 | Laurice | `sim/town/figures.py`, `sim/town/labels.py`, `tests/test_town_figures.py`, `results/town/figures/`, `results/town/analysis/hand_labels.csv`, `docs/report/rq2.md`, `docs/report/report.md` |
 | Each person | only their own `results/town/summaries/<SIM_USER>/` and `results/town/raw/<SIM_USER>/` |
@@ -38,6 +61,7 @@ Shared helpers you may import but not edit: `sim/client.py`, `sim/parsing.py`, `
 ```bash
 source .venv/bin/activate
 python -m pytest -q
+python -m sim.town status                                       # what's done, what's next (free)
 python -m sim.town run --condition control --seeds 1 --mock     # free
 python -m sim.town estimate --condition malicious --seeds 3
 python -m sim.town view --run <RUN_ID>

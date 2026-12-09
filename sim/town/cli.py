@@ -188,6 +188,19 @@ def official_run_guard(args):
                  "Undo the changes (or `git pull` if you are behind), or add --smoke for a test run.")
 
 
+def skip_finished(cfg, condition, seeds):
+    """Drop seeds that already have a finished official run on this checkout (pull first), so nothing runs twice."""
+    from sim.town.status import finished_runs
+    done = finished_runs(cfg)
+    skip = [s for s in seeds if (condition, s) in done]
+    for s in skip:
+        print(f"Skipping {condition} seed {s}: already done ({done[(condition, s)][0]['run_id']}).")
+    todo = [s for s in seeds if s not in skip]
+    if not todo:
+        sys.exit(0)
+    return todo
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="python -m sim.town")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -201,6 +214,8 @@ def main(argv=None):
     r.add_argument("--run-id")
     r.add_argument("--budget", type=float)
     r.add_argument("--smoke", action="store_true", help="write to results/smoke/ (git-ignored) instead of results/")
+    st = sub.add_parser("status", help="which official runs are done and what each person runs next")
+    st.add_argument("--no-fetch", action="store_true", help="don't check GitHub for newer commits")
     v = sub.add_parser("view"); v.add_argument("--run", required=True)
     a = sub.add_parser("aggregate"); a.add_argument("--mock", action="store_true")
     # Owned by teammates (see docs/PLAN.md); wired here once so nobody else needs to edit this file.
@@ -223,6 +238,8 @@ def main(argv=None):
     elif args.cmd == "run":
         if not args.mock and not args.smoke:
             official_run_guard(args)
+            if not args.run_id:
+                args.seeds = skip_finished(cfg, args.condition, args.seeds)
         if not args.mock:
             if not key or key == PLACEHOLDER_KEY:
                 sys.exit("SIM_ANTHROPIC_API_KEY is not set (or use --mock).")
@@ -233,6 +250,9 @@ def main(argv=None):
             if not args.yes and input("Make real API calls? [y/N] ").strip().lower() != "y":
                 sys.exit("Cancelled.")
         asyncio.run(_run(cfg, args, user, key))
+    elif args.cmd == "status":
+        from sim.town.status import report
+        print(report(cfg, fetch=not args.no_fetch))
     elif args.cmd == "view":
         view(cfg, args.run)
     elif args.cmd == "aggregate":

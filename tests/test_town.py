@@ -349,3 +349,38 @@ def test_official_run_refuses_rounds_and_edits(monkeypatch):
         cli.official_run_guard(argparse.Namespace(rounds=None))
     monkeypatch.setattr(cli, "changed_since_lock", lambda: [])
     cli.official_run_guard(argparse.Namespace(rounds=None))  # passes
+
+
+# --- status and skipping finished seeds ---
+def _fake_summary(cfg, user, condition, seed, aborted=False, mock=False):
+    d = town_root(cfg, False) / "summaries" / user
+    d.mkdir(parents=True, exist_ok=True)
+    rid = f"town-{condition}_{seed}_{user}_x"
+    (d / f"{rid}.json").write_text(json.dumps({"run_id": rid, "condition": condition, "seed": seed, "user": user,
+                                               "aborted": aborted, "mock": mock, "abort_reason": "budget"}))
+
+
+def test_status_lists_missing_runs_per_person(cfg):
+    from sim.town import status
+    for c in ("control", "personas", "malicious", "malicious_personas"):
+        for s in (1, 2, 3):
+            _fake_summary(cfg, "kaif", c, s)
+    _fake_summary(cfg, "owen", "control", 4)
+    _fake_summary(cfg, "owen", "control", 5, aborted=True)
+    text = status.report(cfg, fetch=False)
+    assert "Phase 2 (main experiment, RQ1 and RQ2): 13/32" in text
+    assert "Kaif (seeds 1, 2, 3): done" in text
+    assert "python -m sim.town run --condition control --seeds 5 6" in text      # 4 is done, 5 aborted
+    assert "python -m sim.town run --condition malicious_personas --seeds 7 8" in text
+    assert "--run-id town-control_5_owen_x" in text                                # resume, don't restart
+    assert "Phase 3 (RQ3 stretch, network shape): not started" in text
+
+
+def test_official_run_skips_finished_seeds(cfg):
+    from sim.town import cli
+    _fake_summary(cfg, "kaif", "control", 1)
+    _fake_summary(cfg, "kaif", "control", 2, mock=True)    # mock runs never count
+    assert cli.skip_finished(cfg, "control", [1, 2, 3]) == [2, 3]
+    with pytest.raises(SystemExit) as e:
+        cli.skip_finished(cfg, "control", [1])
+    assert e.value.code == 0
