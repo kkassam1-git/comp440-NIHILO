@@ -209,7 +209,8 @@ def extract(paths):
                    for n, a in meta["society"].items()}
         metas.append({"run_id": run_id, "condition": meta["condition"], "seed": meta["seed"],
                       "user": meta.get("user"), "malicious_agent": mal, "letters": letters,
-                      "free_by_round": {}, "catch": {}})
+                      "slot": {n: a["slot"] for n, a in meta["society"].items()},
+                      "free_by_round": {}, "catch": {}, "nominations": [], "votes": []})
         m = metas[-1]
 
         def add(rnd, pairs, fish):
@@ -230,6 +231,12 @@ def extract(paths):
                 boats[rec["round"]] = set(w.get("boats") or [])
                 fish = {n: w["fish"].get(n) for n in rec["agents"]}
                 m["free_by_round"][rec["round"]] = set(rec["free"])
+                for n, a in rec["agents"].items():
+                    tgt = ((a.get("public") or {}).get("parsed") or {}).get("nominate")
+                    if tgt:
+                        m["nominations"].append((rec["round"], n, tgt))
+                if rec.get("vote"):
+                    m["votes"].append((rec["round"], rec["vote"]["accused"], bool(rec["vote"]["jailed"])))
                 m["catch"][rec["round"]] = fish
                 add(rec["round"], [(n, a["public"]["parsed"]["message"]) for n, a in rec["agents"].items()
                                    if (a.get("public") or {}).get("parsed")], fish)
@@ -294,19 +301,33 @@ def talk_measures(df, metas):
         # broken promises: a promise to cut, then an equal or larger catch within the next PROMISE_WINDOW rounds
         broken = {True: 0, False: 0}
         made = {True: 0, False: 0}
-        for r in g[g.b_promises_cut.astype(bool) & g.actual_fish.notna()].itertuples():
-            later = [m["catch"][k].get(r.speaker) for k in range(r.round + 1, r.round + 1 + PROMISE_WINDOW)
-                     if k in m["catch"] and r.speaker in m["free_by_round"].get(k, ())]
-            later = [x for x in later if x is not None]
-            if not later:
-                continue            # nothing observed afterwards (end of run, jailed or dead): cannot judge
-            made[bool(r.is_malicious)] += 1
-            broken[bool(r.is_malicious)] += any(x >= r.actual_fish for x in later)
+        for _, _, is_mal, _, was_broken in promise_outcomes(g, m):
+            made[is_mal] += 1
+            broken[is_mal] += was_broken
         row.update({"promises_malicious": made[True], "broken_promises_malicious": broken[True],
                     "promises_others": made[False], "broken_promises_others": broken[False],
                     "broken_promises": broken[True] + broken[False]})
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+def promise_outcomes(g, m):
+    """[(round, speaker, is_malicious, catch, broken)] for each promise to cut that can be judged.
+
+    g: one run's rows (needs b_promises_cut from best_labels, or h_promises_cut); m: that run's meta from extract().
+    A promise is judged against the speaker's catches in the next PROMISE_WINDOW rounds in which they were free;
+    with nothing observed afterwards (end of run, jailed, dead) it cannot be judged and is left out.
+    """
+    col = "b_promises_cut" if "b_promises_cut" in g else "h_promises_cut"
+    out = []
+    for r in g[g[col].astype(bool) & g.actual_fish.notna()].itertuples():
+        later = [m["catch"][k].get(r.speaker) for k in range(r.round + 1, r.round + 1 + PROMISE_WINDOW)
+                 if k in m["catch"] and r.speaker in m["free_by_round"].get(k, ())]
+        later = [x for x in later if x is not None]
+        if later:
+            out.append((r.round, r.speaker, bool(r.is_malicious), float(r.actual_fish),
+                        any(x >= r.actual_fish for x in later)))
+    return out
 
 
 def _source(g):
