@@ -11,7 +11,7 @@ from sim.town.runner import town_root
 
 PHASES = {
     "Phase 2 (main experiment, RQ1 and RQ2)": ["control", "personas", "malicious", "malicious_personas"],
-    "Phase 3 (RQ3 stretch, network shape)": ["control_ring", "control_star", "malicious_ring", "malicious_star"],
+    "Phase 3 (RQ3, network shape)": ["control_ring", "control_star", "malicious_ring", "malicious_star"],
 }
 SEEDS = {"Kaif": [1, 2, 3], "Owen": [4, 5, 6], "Laurice": [7, 8]}   # split by seed, as in docs/PLAN.md
 
@@ -73,9 +73,6 @@ def report(cfg, fetch=True):
     for title, conds in PHASES.items():
         n_done = sum(1 for c in conds for s in all_seeds if (c, s) in done)
         total = len(conds) * len(all_seeds)
-        if title.startswith("Phase 3") and n_done == 0:
-            lines.append(f"\n{title}: not started (0/{total}). Optional; the team decides at Sync 2.")
-            continue
         lines.append(f"\n{title}: {n_done}/{total} runs done")
         lines.append("  " + "condition".ljust(20) + " ".join(f"s{s}" for s in all_seeds))
         for c in conds:

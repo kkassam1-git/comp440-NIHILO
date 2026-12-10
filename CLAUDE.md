@@ -16,15 +16,15 @@ Your user should not have to explain where the project is. Find out yourself:
 
 Where each person's work stands (status is the source of truth for runs):
 - **The design is locked** (`v2-lock`, Phase 1 done). The lock check is automatic; there's nothing to set up.
-- **Phase 2 runs (now):** seeds are split Kaif 1-3, Owen 4-6, Laurice 7-8, all four conditions each. Run the
-  commands `status` prints for your user, two conditions at a time is fine, then commit and push only your own
-  results folders (see Git below) after each condition. Never rerun a seed someone else has done.
-- **Owen:** talk analysis (`analyze.py`, `talk_figures.py`) is merged. Next: his Phase 2 runs, then Phase 4's
-  LLM judge pass over all runs after Sync 2 (`docs/PLAN.md`).
-- **Laurice:** Phase 1 is still open: `figures.py` and `labels.py` on branch `laurice/town-figures`
-  (`docs/PLAN.md`, Phase 1), built against mock runs and the real results already on `main`. Her Phase 2 runs
-  (seeds 7-8) can happen alongside; they don't depend on that code.
-- **Kaif:** Phase 2 runs done. Next: Sync 2 (`aggregate` once all 32 runs are in), then RQ1 numbers.
+- **Phase 2 is done** (32/32 runs, all on `v2-lock`; Sync 2 done).
+- **Phase 3 runs (now, RQ3, network shape):** the team agreed to run it as designed: `control_ring control_star
+  malicious_ring malicious_star`, no persona versions. Same seed split as Phase 2: Kaif 1-3, Owen 4-6, Laurice 7-8.
+  Run the commands `status` prints for your user, two conditions at a time is fine, then commit and push only your
+  own results folders (see Git below) after each condition. Never rerun a seed someone else has done.
+- **Owen:** his Phase 3 runs (seeds 4-6). Then Phase 4's LLM judge pass, only after Sync 3 (all 64 runs in), so
+  the judge runs once over everything (`docs/PLAN.md`).
+- **Laurice:** her Phase 3 runs (seeds 7-8). Then Phase 4 hand labels and figures after Owen's judge pass.
+- **Kaif:** his Phase 3 runs (seeds 1-3), then Sync 3 (`aggregate` once all 64 runs are in) and RQ1 numbers.
 
 ## Safety
 - Never read, print or edit `.env` (it holds the API key; `.claude/settings.json` blocks it). The key variable is
