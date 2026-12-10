@@ -373,7 +373,7 @@ def test_status_lists_missing_runs_per_person(cfg):
     assert "python -m sim.town run --condition control --seeds 5 6" in text      # 4 is done, 5 aborted
     assert "python -m sim.town run --condition malicious_personas --seeds 7 8" in text
     assert "--run-id town-control_5_owen_x" in text                                # resume, don't restart
-    assert "Phase 3 (RQ3 stretch, network shape): not started" in text
+    assert "Phase 3 (RQ3, network shape): 0/" in text
 
 
 def test_official_run_skips_finished_seeds(cfg):

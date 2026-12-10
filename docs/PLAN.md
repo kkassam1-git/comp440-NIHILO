@@ -159,12 +159,20 @@ keeps its own seed. Commit after each finishes.
 **PULL**, then run `python -m sim.town aggregate`. It must show 8 runs per condition and print "All N runs used
 v2-lock code and config" (no warning listing runs). Post the table to the team. Decide together whether to do Phase 3.
 
+**Done (Dec 9):** 32/32 runs, all on v2-lock. The team decided to run Phase 3 as designed.
+
 ---
 
-## Phase 3: RQ3 stretch (network shape, optional)
+## Phase 3: RQ3 (network shape), running now
 
-Same split and push routine as Phase 2, with conditions `control_ring control_star malicious_ring malicious_star`.
-Do this only if there's time and budget after Sync 2. The analysis doesn't depend on it.
+Same split and push routine as Phase 2 (Kaif 1-3, Owen 4-6, Laurice 7-8), with conditions
+`control_ring control_star malicious_ring malicious_star`: A and C on a ring or star network. No persona versions
+(that would change `config/town.yaml`, a locked file). `python -m sim.town status` prints each person's commands.
+About $0.23 a run: Kaif and Owen 12 runs each (about $2.80), Laurice 8 (about $1.85).
+
+### Sync 3: data check (Kaif)
+**PULL**, then `python -m sim.town aggregate`: 8 runs per condition for all 8 conditions, and "All 64 runs used
+v2-lock code and config". Phase 4's judge pass waits for this, so it runs once over all 64 runs.
 
 ---
 
@@ -222,5 +230,7 @@ Push routine: work on `<name>/report`, open a PR, merge. Laurice merges last and
 | Sync 1 | merge, tag `v2-lock`, push tags | pull, rebase, merge PR | pull, rebase, merge PR |
 | Phase 2 | pull, then push results after each condition | same | same |
 | Sync 2 | pull, aggregate, post the table | pull | pull |
+| Phase 3 | pull, then push results after each condition | same | same |
+| Sync 3 | pull, aggregate, post the table | pull | pull |
 | Phase 4 | pull, push RQ1 numbers | pull, push judge outputs | pull after Owen, push labels and figures |
 | Phase 5 | PR your sections | PR your section | pull all, assemble, final PR |
