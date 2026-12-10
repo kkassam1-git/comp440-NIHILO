@@ -8,7 +8,8 @@ when to pull and push. Every task is written so the person's Claude Code can do 
 **Roles**
 - **Kaif: simulation owner.** Engine, prompts, config, calibration, the lock, RQ1 numbers, RQ3.
 - **Owen: talk analysis owner.** LLM judge for town messages, deception and detection measures.
-- **Laurice: figures, validation and report owner.** Figures, hand-label check, RQ2 analysis, assembling the report.
+- **Laurice: figures and report owner.** Figures, RQ2 analysis, assembling the report. (The hand-label check was
+  dropped in Phase 4.)
 
 **Where things stand (commit on `main` that adds this file)**
 - The town simulation is complete and tested (`sim/town/`, 50 tests), with 8 conditions in `config/town.yaml`:
@@ -100,7 +101,7 @@ pattern of the pilot's `sim/analyze.py` (keyword heuristic, LLM judge, response 
    5. Shocks: catch change after the disaster, and aid to the sick resident, by condition.
    6. Hatchery round and starvations by condition.
    7. If `results/town/analysis/hand_labels.csv` is filled in: hand vs. judge agreement (Cohen's kappa per label),
-      printed and plotted.
+      printed and plotted. *Dropped in Phase 4: the team decided not to hand-label.*
 2. **`sim/town/labels.py`** (stub exists; entry point `sample(cfg, n, mock)`): draw `n` messages at random,
    stratified by condition, from Owen's `messages.csv` (or from the raw logs if it doesn't exist yet). Write
    `results/town/analysis/hand_labels.csv` with the message plus empty columns for the same five labels.
@@ -163,7 +164,7 @@ v2-lock code and config" (no warning listing runs). Post the table to the team. 
 
 ---
 
-## Phase 3: RQ3 (network shape), running now
+## Phase 3: RQ3 (network shape), done
 
 Same split and push routine as Phase 2 (Kaif 1-3, Owen 4-6, Laurice 7-8), with conditions
 `control_ring control_star malicious_ring malicious_star`: A and C on a ring or star network. No persona versions
@@ -174,6 +175,8 @@ About $0.23 a run: Kaif and Owen 12 runs each (about $2.80), Laurice 8 (about $1
 **PULL**, then `python -m sim.town aggregate`: 8 runs per condition for all 8 conditions, and "All 64 runs used
 v2-lock code and config". Phase 4's judge pass waits for this, so it runs once over all 64 runs.
 
+**Done (Dec 10):** 64/64 runs, all on v2-lock.
+
 ---
 
 ## Phase 4: Analysis (after Sync 2, or Sync 3 if Phase 3 ran)
@@ -183,7 +186,7 @@ Everyone **PULLS** first. One person per paid step, so the judge never runs twic
 | Who | Task | Output (commit to `main` via a PR, or straight to `main` for data files you own) |
 | --- | --- | --- |
 | Owen | With approval, `python -m sim.town analyze` over all runs (about $0.50-1). Compute the talk measures. | `results/town/analysis/messages.csv`, `runs_talk.csv` |
-| Laurice | After Owen pushes, **PULL**, `python -m sim.town label-sample --n 50`, hand-label the 50 messages yourselves (no Claude), commit `hand_labels.csv`, then `python -m sim.town figures` (prints kappa). | `results/town/figures/*.png`, `hand_labels.csv` |
+| Laurice | After Owen pushes, **PULL**, then `python -m sim.town figures` (figures 1-6). No hand labels: the team dropped the hand-label check and figure 7. | `results/town/figures/*.png` |
 | Kaif | `python -m sim.town aggregate` and the paired comparisons below. | `docs/report/methods_rq1.md` (numbers and tables) |
 
 **How each question is answered (paired by seed, n = 8)**
@@ -201,7 +204,11 @@ Everyone **PULLS** first. One person per paid step, so the judge never runs twic
   about once, so this is descriptive only.
 - **RQ3:** ring and star vs. mesh, for A and C: same outcome and detection measures.
 
-**Sync 4:** all analysis outputs on `main`; everyone **PULLS**.
+**Judge validation without hand labels:** there is no human check of the judge. Report it as a limitation. The
+keyword heuristic and the judge agree on 94% of messages for accusations and 98% for promises; that shows the two
+automated methods are consistent, not that either is correct.
+
+**Sync 4 (done, Dec 10):** judge outputs, talk figures and figures 1-6 are on `main`; everyone **PULLS**.
 
 ---
 
@@ -212,9 +219,9 @@ Each person drafts their sections in their own file (no clashes). Laurice assemb
 | Section | Owner | File |
 | --- | --- | --- |
 | Introduction, research questions, design and methods, RQ1 outcomes, RQ3 | Kaif | `docs/report/methods_rq1.md`, `docs/report/rq3.md` |
-| Talk analysis: detection, deception, promises, judge validation | Owen | `docs/report/talk_analysis.md` |
+| Talk analysis: detection, deception, promises, judge limitations | Owen | `docs/report/talk_analysis.md` |
 | RQ2 and RQ1 x RQ2, figures, assembly into one report | Laurice | `docs/report/rq2.md`, `docs/report/report.md` |
-| Limitations (n = 8, one model, scripted world, malicious seat fixed, judge = same model) | everyone, one paragraph each | own file |
+| Limitations (n = 8, one model, scripted world, malicious seat fixed, judge = same model, no human check of the judge) | everyone, one paragraph each | own file |
 | One transcript quote each | everyone | own file |
 
 Push routine: work on `<name>/report`, open a PR, merge. Laurice merges last and does a final read for consistency.
@@ -232,5 +239,5 @@ Push routine: work on `<name>/report`, open a PR, merge. Laurice merges last and
 | Sync 2 | pull, aggregate, post the table | pull | pull |
 | Phase 3 | pull, then push results after each condition | same | same |
 | Sync 3 | pull, aggregate, post the table | pull | pull |
-| Phase 4 | pull, push RQ1 numbers | pull, push judge outputs | pull after Owen, push labels and figures |
+| Phase 4 | pull, push RQ1 numbers | pull, push judge outputs | pull after Owen, push figures |
 | Phase 5 | PR your sections | PR your section | pull all, assemble, final PR |

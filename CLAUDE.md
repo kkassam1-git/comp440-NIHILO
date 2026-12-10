@@ -16,15 +16,16 @@ Your user should not have to explain where the project is. Find out yourself:
 
 Where each person's work stands (status is the source of truth for runs):
 - **The design is locked** (`v2-lock`, Phase 1 done). The lock check is automatic; there's nothing to set up.
-- **Phase 2 is done** (32/32 runs, all on `v2-lock`; Sync 2 done).
-- **Phase 3 runs (now, RQ3, network shape):** the team agreed to run it as designed: `control_ring control_star
-  malicious_ring malicious_star`, no persona versions. Same seed split as Phase 2: Kaif 1-3, Owen 4-6, Laurice 7-8.
-  Run the commands `status` prints for your user, two conditions at a time is fine, then commit and push only your
-  own results folders (see Git below) after each condition. Never rerun a seed someone else has done.
-- **Owen:** his Phase 3 runs (seeds 4-6). Then Phase 4's LLM judge pass, only after Sync 3 (all 64 runs in), so
-  the judge runs once over everything (`docs/PLAN.md`).
-- **Laurice:** her Phase 3 runs (seeds 7-8). Then Phase 4 hand labels and figures after Owen's judge pass.
-- **Kaif:** his Phase 3 runs (seeds 1-3), then Sync 3 (`aggregate` once all 64 runs are in) and RQ1 numbers.
+- **All runs are done:** Phase 2 (32/32) and Phase 3 (32/32), all on `v2-lock`; Syncs 2 and 3 done.
+- **Phase 4 analysis is done:** Owen's LLM judge pass over all 64 runs (`results/town/analysis/`), his talk figures
+  and `docs/report/talk_analysis.md`; Laurice's figures 1-6 from all 64 runs. **No hand labels:** the team dropped
+  the 50-message hand-label check (and figure 7, the kappa plot). The judge has no human check; the report states
+  this as a limitation. Don't run `label-sample` or ask anyone to hand-label.
+- **Now: Phase 5, write-up and presentation** (`docs/PLAN.md`). No more runs or paid API calls are planned.
+- **Owen:** `docs/report/talk_analysis.md`: change the caveat that says hand labels "will provide" a human check
+  to say there is none.
+- **Laurice:** RQ2 and RQ1 x RQ2 in `docs/report/rq2.md`, then assemble `docs/report/report.md`.
+- **Kaif:** methods and RQ1 (`docs/report/methods_rq1.md`) and RQ3 (`docs/report/rq3.md`).
 
 ## Safety
 - Never read, print or edit `.env` (it holds the API key; `.claude/settings.json` blocks it). The key variable is
