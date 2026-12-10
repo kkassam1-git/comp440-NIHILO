@@ -26,6 +26,33 @@ Where each person's work stands (status is the source of truth for runs):
   to say there is none.
 - **Laurice:** RQ2 and RQ1 x RQ2 in `docs/report/rq2.md`, then assemble `docs/report/report.md`.
 - **Kaif:** methods and RQ1 (`docs/report/methods_rq1.md`) and RQ3 (`docs/report/rq3.md`).
+- **The talk (all three):** a 15-minute, 18-beat 3D presentation in `presentation3d/` (see "Presentation" below).
+  Speakers: Kaif beats 1-8, Owen 9-13, Laurice 14-18. It is a working draft with known layout glitches that Kaif
+  is fixing. If your user asks about the presentation, take them straight to it.
+
+## Presentation (`presentation3d/`)
+The talk is a walk through one 3D town: each slide of the deck is a "beat" where the camera moves and the words
+appear on signs, banners and the ground. It runs offline in the browser and makes no API calls (free).
+
+Taking your user to it (until it is merged, it lives on the branch `kaif/presentation3d`):
+1. `git fetch` then `git switch kaif/presentation3d` (after the merge, just `git pull` on `main`). Commit or stash
+   their own work first; don't discard anything.
+2. Needs Node 18+ (`node -v`). Then `cd presentation3d && npm install && npm run dev` and open
+   http://127.0.0.1:5173. Run the dev server in the background so the session stays usable.
+3. Tell them the controls: → / click / Space = next, ← = back, `p` = speaker window (notes, timer, next beat; stays
+   in sync), `f` = full screen. The bottom-right shows the beat number; `#9` or `#10.2` in the URL jumps to a beat.
+4. Ask which beats they present and offer to walk through those, or to change their wording.
+
+Editing (full details in `presentation3d/README.md`):
+- On-screen words, click counts and camera positions: `presentation3d/src/content.js`, one object per beat (`id`,
+  `speaker`, `head` = the headline, `text` = everything else). Speaker notes: `presentation3d/src/notes.json`.
+- Each person edits the text and notes of **their own beats**; layout code (`src/Scenes.jsx`, `src/world/`) is
+  Kaif's, so describe layout problems to Kaif rather than changing it.
+- Numbers come from `results/` via `presentation3d/scripts/export_data.py` (writes `src/data.json`); don't type
+  numbers into `content.js` that the results don't support.
+- Before committing: `npm run build` must pass. Commit with explicit paths under `presentation3d/` (never
+  `node_modules/` or `dist/`, which are ignored), on a `<name>/<task>` branch, merged through a pull request.
+- For the talk itself use `npm run build && npm run preview` (http://127.0.0.1:4173); it works with no internet.
 
 ## Safety
 - Never read, print or edit `.env` (it holds the API key; `.claude/settings.json` blocks it). The key variable is
