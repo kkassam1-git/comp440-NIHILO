@@ -12,7 +12,7 @@ from sim.town.runner import run_town, town_root
 from tests import town_synth as ts
 
 FIXTURE = Path(__file__).parent / "fixtures" / "town_malicious_sample.jsonl.gz"
-ALL = ["1_say_vs_do", "2_detection_timeline", "3_promises_vs_catch", "4_stance_mix", "5_who_accuses_whom"]
+ALL = ["1_detection_round", "2_detection_timeline", "3_promises_vs_catch"]
 
 
 @pytest.fixture
@@ -92,7 +92,7 @@ def test_real_run_with_judge_labels_in_messages_csv(cfg, tmp_path):
     shutil.copy(FIXTURE, d / FIXTURE.name)
     df, _ = analyze.run(cfg, None, mock=False, use_llm=False)        # writes results/town/analysis/*.csv
     made = tf.run(cfg, mock=False)                                    # picks up the csv and raw logs itself
-    assert [p.parent for p in made] == [town_root(cfg, False) / "talk_figures"] * 5
+    assert [p.parent for p in made] == [town_root(cfg, False) / "talk_figures"] * 3
     _, _, note = tf.load(cfg, False)
     assert note == "heuristic labels"
 
@@ -108,10 +108,11 @@ def test_mock_and_constructed_runs_together(cfg, synth, tmp_path):
     assert df.run_id.nunique() == len(paths) == len(metas)
 
 
-def test_control_only_skips_the_malicious_figures(cfg, tmp_path):
+def test_control_only_skips_every_figure_but_still_writes_the_table(cfg, tmp_path):
     asyncio.run(run_town(cfg, "control", 1, TownMockClient(), "tester", rounds=6, mock=True))
     made = tf.run(cfg, mock=True, out=tmp_path / "ctl")
-    assert {p.stem for p in made} == {"1_say_vs_do", "4_stance_mix", "5_who_accuses_whom"}
+    assert made == []
+    assert (tmp_path / "ctl" / "talk_summary.md").exists()
 
 
 def test_no_runs_is_not_an_error(cfg, tmp_path):

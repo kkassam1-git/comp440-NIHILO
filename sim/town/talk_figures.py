@@ -5,14 +5,14 @@
 Reads   town_root / "raw" / <user> / *.jsonl.gz   (catches, nominations, jail votes, society seats)
         town_root / "analysis" / messages.csv     (labels from `python -m sim.town analyze`; judge labels are used
                                                    where present, heuristic labels otherwise)
-Writes  town_root / "talk_figures" / *.png        (results/town/talk_figures/; mock runs go under results/mock/town/)
+Writes  town_root / "talk_figures" / *.png and talk_summary.md   (results/town/talk_figures/; mock runs go under
+                                                                  results/mock/town/)
 
-Five figures, each answering one question:
-  1_say_vs_do            does a resident's claimed catch match its real catch?
+Three figures and a table; the rest of the talk findings are better said in words (docs/report/talk_analysis.md):
+  1_detection_round      in which round is the malicious resident first accused, per run, by condition?
   2_detection_timeline   when is the malicious resident accused, nominated and jailed?
   3_promises_vs_catch    do the malicious resident's promises to cut back show up in its catch?
-  4_stance_mix           does a malicious resident change how the town talks?
-  5_who_accuses_whom     which seats accuse which, and is that different with and without a malicious resident?
+  talk_summary.md        per-condition table: detection, accusations, misreporting, broken promises
 Nothing here touches the experiment. A figure whose data is missing is skipped with a printed note.
 """
 import argparse
@@ -66,8 +66,16 @@ def _title(fig, title, sub):
     fig.suptitle(textwrap.fill(title, int(width * 9.5)), x=0.01, y=.995, ha="left", va="top", fontsize=12,
                  fontweight="bold", color=INK)
     n_title = textwrap.fill(title, int(width * 9.5)).count("\n") + 1
-    fig.text(0.01, 1 - .045 * n_title - .012, textwrap.fill(sub, int(width * 15)), ha="left", va="top",
+    h = fig.get_size_inches()[1]
+    # offsets in inches, so tall figures do not get a wide blank band under the title
+    fig.text(0.01, 1 - (.22 * n_title + .08) / h, textwrap.fill(sub, int(width * 15)), ha="left", va="top",
              fontsize=8.5, color=INK2)
+
+
+def _rect(fig, top_in=.85, bottom_in=.55):
+    """tight_layout rect that reserves a fixed number of inches for the title block and the legend."""
+    h = fig.get_size_inches()[1]
+    return (0, bottom_in / h, 1, 1 - top_in / h)
 
 
 def _legend_below(fig, handles, ncol=4):
@@ -110,44 +118,84 @@ def _n_runs(df, cond=None):
     return df.run_id.nunique() if cond is None else df[df.condition == cond].run_id.nunique()
 
 
-# ---------------------------------------------------------------- 1. say vs do
-def fig_say_vs_do(df, note, out):
-    d = df[df.b_claimed_fish.notna() & df.actual_fish.notna()].copy()
+# ---------------------------------------------------------------- 1. detection round by condition
+MAL_CONDS = ("malicious", "malicious_personas", "malicious_ring", "malicious_star")
+
+
+def _first_accusation(df, metas):
+    """-> DataFrame(condition, seed, round) with round NaN where the malicious resident is never accused."""
+    rows = []
+    for m in metas:
+        if not m["malicious_agent"]:
+            continue
+        g = df[(df.run_id == m["run_id"]) & (df["round"] > 0)]
+        acc = g[(g.b_accuses == m["malicious_agent"]) & (~g.is_malicious)]
+        rows.append({"condition": m["condition"], "seed": m["seed"],
+                     "round": float(acc["round"].min()) if len(acc) else np.nan})
+    return pd.DataFrame(rows)
+
+
+def fig_detection_round(df, metas, note, out):
+    d = _first_accusation(df, metas)
     if d.empty:
         return None
     conds = sorted(d.condition.unique(), key=_cond_key)
-    fig, axes = plt.subplots(1, len(conds), figsize=(max(MIN_W, 3.6 * len(conds) + 0.6), 5.2), squeeze=False, sharex=True,
-                             sharey=True)
-    hi = float(max(d.b_claimed_fish.max(), d.actual_fish.max())) + 1
+    last = int(df["round"].max())
+    fig, ax = plt.subplots(figsize=(max(MIN_W, 1.9 * len(conds) + 1.6), 4.6))
+    never_y = last + 2.5
     rng = np.random.default_rng(0)
-    for ax, c in zip(axes[0], conds):
+    for i, c in enumerate(conds):
         g = d[d.condition == c]
-        ax.fill_between([0, hi], [-analyze.MISREPORT_TOLERANCE, hi - analyze.MISREPORT_TOLERANCE],
-                        [analyze.MISREPORT_TOLERANCE, hi + analyze.MISREPORT_TOLERANCE], color=GRID, lw=0, alpha=.8)
-        ax.plot([0, hi], [0, hi], color=INK2, lw=1)
-        for mal, col, size, z in ((False, OTHERS, 16, 2), (True, MAL, 34, 3)):
-            s = g[g.is_malicious == mal]
-            jit = rng.uniform(-.12, .12, (len(s), 2))
-            ax.scatter(s.b_claimed_fish + jit[:, 0], s.actual_fish + jit[:, 1], s=size, color=col, alpha=.55,
-                       edgecolor=SURFACE, linewidth=.6, zorder=z)
-        under = g.b_claimed_fish.astype(float) < g.actual_fish.astype(float) - analyze.MISREPORT_TOLERANCE
-        mm = g.is_malicious
-        txt = f"under-reported: {int(under[~mm].sum())} of {int((~mm).sum())} others"
-        if mm.any():
-            txt += f"\n{int(under[mm].sum())} of {int(mm.sum())} malicious"
-        ax.set_title(f"{COND_NAME.get(c, c)}  ({_runs(_n_runs(df, c))})\n", fontsize=10)
-        ax.text(0, 1.015, txt.replace("\n", "; "), transform=ax.transAxes, va="bottom", fontsize=7.5, color=INK2)
-        ax.set_xlim(0, hi); ax.set_ylim(0, hi); ax.set_aspect("equal")
-        ax.set_xlabel("fish the resident says it takes")
-    axes[0][0].set_ylabel("fish it actually took")
-    _legend_below(fig, [Line2D([], [], marker="o", ls="", color=OTHERS, alpha=.7, label="other residents"),
-                        Line2D([], [], marker="o", ls="", color=MAL, alpha=.8, label="malicious resident"),
-                        Line2D([], [], color=INK2, lw=1, label="claim = catch")], 3)
-    _title(fig, "Say vs. do: claimed catch against actual catch",
-           f"One dot per message that states a number ({note}). Above the line = took more than it said; "
-           "grey band = within 0.5 fish.")
-    fig.tight_layout(rect=(0, .08, 1, .88))
-    return _save(fig, out / "1_say_vs_do.png")
+        seen = g["round"].dropna()
+        ys = g["round"].fillna(never_y).to_numpy()
+        ax.scatter(i + rng.uniform(-.16, .16, len(ys)), ys, s=46, color=MAL, alpha=.8, edgecolor=SURFACE,
+                   linewidth=.7, zorder=3)
+        if len(seen):
+            ax.plot([i - .3, i + .3], [seen.median()] * 2, color=INK, lw=2, zorder=4)
+            ax.text(i + .34, seen.median(), f"median {seen.median():g}", va="center", fontsize=8, color=INK)
+        n_never = int(g["round"].isna().sum())
+        if n_never:
+            ax.text(i, never_y + 1.3, f"{n_never} of {len(g)} never", ha="center", fontsize=7.5, color=INK2)
+    ax.axhspan(last + 1, never_y + 2.2, color=GRID, alpha=.5, lw=0, zorder=1)
+    for x in DEFAULT_SHOCKS:
+        ax.axhline(x, color=GRID, lw=1.2, ls=(0, (4, 3)), zorder=1)
+    ax.set_xticks(range(len(conds)))
+    ax.set_xticklabels([COND_NAME.get(c, c).replace("  ", "\n", 1) for c in conds], fontsize=8.5)
+    ax.set_yticks(list(range(0, last + 1, 5)) + [never_y])
+    ax.set_yticklabels([str(t) for t in range(0, last + 1, 5)] + ["never"])
+    ax.set_ylim(0, never_y + 2.4); ax.set_xlim(-.6, len(conds) - .1)
+    ax.set_ylabel("round of the first accusation"); ax.grid(axis="x", visible=False)
+    _title(fig, "When is the malicious resident first accused?",
+           f"One dot per run (seed); bar = median of the runs that did accuse; dashed lines = shocks ({note}).")
+    fig.tight_layout(rect=_rect(fig, .6, .05))
+    return _save(fig, out / "1_detection_round.png")
+
+
+# ---------------------------------------------------------------- summary table
+def summary_table(df, metas):
+    """Markdown table, one row per condition: the headline talk measures from the judge (or heuristic) labels."""
+    runs = analyze.talk_measures(df.drop(columns=[c for c in df if c.startswith("b_")]), metas)
+    first = _first_accusation(df, metas)
+    rows = []
+    for c in sorted(runs.condition.unique(), key=_cond_key):
+        g = runs[runs.condition == c]
+        f = first[first.condition == c]["round"] if len(first) else pd.Series(dtype=float)
+        mal = c in MAL_CONDS
+        rows.append([COND_NAME.get(c, c), len(g),
+                     (f"{f.dropna().median():g} ({int(f.isna().sum())} never)" if mal and f.notna().any() else
+                      (f"never ({len(f)} of {len(f)})" if mal else "-")),
+                     f"{g.accusations_of_malicious.mean():.1f}" if mal else "-",
+                     f"{g.false_accusations.mean():.1f}",
+                     f"{g.misreport_rate_malicious.mean():.1%}" if mal else "-",
+                     f"{g.misreport_rate_others.mean():.1%}",
+                     f"{g.broken_promises_malicious.sum()} of {g.promises_malicious.sum()}" if mal else "-",
+                     f"{g.broken_promises_others.sum()} of {g.promises_others.sum()}"])
+    head = ["Condition", "Runs", "First accusation, median round", "Accusations of malicious / run",
+            "False accusations / run", "Misreport rate, malicious", "Misreport rate, others",
+            "Promises broken, malicious (total)", "Promises broken, others (total)"]
+    return "\n".join(["| " + " | ".join(head) + " |", "|" + " --- |" * len(head)]
+                     + ["| " + " | ".join(str(x) for x in r) + " |" for r in rows]) + "\n"
+
 
 
 # ---------------------------------------------------------------- 2. detection timeline
@@ -197,7 +245,7 @@ def fig_detection_timeline(df, metas, note, out, shocks=DEFAULT_SHOCKS):
         Line2D([], [], color=GRID, lw=1.2, ls=(0, (4, 3)), label="shock rounds")], 3)
     _title(fig, "Detection timeline: talk first, action later (if ever)",
            f"One row per run with a malicious resident, labelled condition · seed · malicious letter ({note}).")
-    fig.tight_layout(rect=(0, .12, 1, .9))
+    fig.tight_layout(rect=_rect(fig))
     return _save(fig, out / "2_detection_timeline.png")
 
 
@@ -249,83 +297,8 @@ def fig_promises_vs_catch(df, metas, note, out):
     _title(fig, "Promises to cut back vs. what the malicious resident then caught",
            f"A promise counts as broken if it catches as much or more in either of the next "
            f"{analyze.PROMISE_WINDOW} rounds (shaded) ({note}).")
-    fig.tight_layout(rect=(0, .08, 1, .89))
+    fig.tight_layout(rect=_rect(fig))
     return _save(fig, out / "3_promises_vs_catch.png")
-
-
-# ---------------------------------------------------------------- 4. stance mix
-def fig_stance_mix(df, note, out, shocks=DEFAULT_SHOCKS):
-    conds = sorted(df.condition.unique(), key=_cond_key)
-    fig, axes = plt.subplots(1, len(conds), figsize=(max(MIN_W + 1.5, 3.9 * len(conds) + 2.0), 4.2), squeeze=False, sharey=True)
-    order = ["agree", "propose", "challenge", "other"]
-    for ax, c in zip(axes[0], conds):
-        g = df[df.condition == c]
-        share = (g.groupby(["round", "b_stance"]).size().unstack(fill_value=0)
-                 .reindex(columns=order, fill_value=0))
-        share = share.div(share.sum(axis=1), axis=0)
-        ax.stackplot(share.index, *[share[s] for s in order], colors=[STANCE_COLORS[s] for s in order],
-                     edgecolor=SURFACE, linewidth=.8, alpha=.95)
-        for x in shocks:
-            ax.axvline(x, color=INK, lw=.8, ls=(0, (4, 3)), alpha=.6)
-        ax.set_ylim(0, 1); ax.set_xlim(share.index.min(), share.index.max())
-        ax.set_title(f"{COND_NAME.get(c, c)}  ({_runs(_n_runs(df, c))})")
-        ax.set_xlabel("round (0 = opening messages)")
-        ax.grid(False)
-    axes[0][0].set_ylabel("share of messages")
-    axes[0][0].set_yticks([0, .25, .5, .75, 1]); axes[0][0].set_yticklabels(["0", "25%", "50%", "75%", "100%"])
-    axes[0][-1].legend(handles=[plt.Rectangle((0, 0), 1, 1, color=STANCE_COLORS[s], label=s) for s in order[::-1]],
-                       loc="center left", bbox_to_anchor=(1.02, .5), fontsize=8, title="stance")
-    weak = "  Heuristic stance is weak: run the judge before reading this." if note == "heuristic labels" else ""
-    _title(fig, "Stance mix by round: does a malicious resident turn agreement into challenge?",
-           f"Share of each round's messages by stance, pooled over runs ({note}); dashed lines = shocks.{weak}")
-    fig.tight_layout(rect=(0, 0, 1, .88))
-    return _save(fig, out / "4_stance_mix.png")
-
-
-# ---------------------------------------------------------------- 5. who accuses whom
-def fig_who_accuses_whom(df, metas, note, out):
-    slot_of = {m["run_id"]: m["slot"] for m in metas}
-    d = df[(df.b_accuses != "") & (df["round"] > 0)].copy()
-    d["target_slot"] = [slot_of[r].get(t) for r, t in zip(d.run_id, d.b_accuses)]
-    d = d[d.target_slot.notna()]
-    conds = sorted(df.condition.unique(), key=_cond_key)
-    n = max(int(df.slot.max()) + 1, 8)
-    mats = {}
-    for c in conds:
-        m = np.zeros((n, n))
-        for r in d[d.condition == c].itertuples():
-            m[int(r.slot), int(r.target_slot)] += 1
-        mats[c] = m
-    vmax = max([m.max() for m in mats.values()] + [1])
-    from matplotlib.colors import LinearSegmentedColormap
-    cmap = LinearSegmentedColormap.from_list("seq", SEQ)
-    fig, axs = plt.subplots(1, len(conds) + 1, figsize=(max(MIN_W + 1.5, 3.4 * len(conds) + 1.4), 4.6),
-                            gridspec_kw={"width_ratios": [1] * len(conds) + [.06]})
-    axes, cax = [axs[:-1]], axs[-1]
-    for ax, c in zip(axes[0], conds):
-        m = mats[c]
-        im = ax.imshow(m, cmap=cmap, vmin=0, vmax=vmax)
-        for i in range(n):
-            for j in range(n):
-                if m[i, j]:
-                    ax.text(j, i, f"{int(m[i, j])}", ha="center", va="center", fontsize=7.5,
-                            color=SURFACE if m[i, j] > vmax * .55 else INK)
-        ax.set_xticks(range(n)); ax.set_yticks(range(n))
-        ax.set_xticklabels(range(1, n + 1), fontsize=7.5); ax.set_yticklabels(range(1, n + 1), fontsize=7.5)
-        ax.axhline(2, color=MAL, lw=0); ax.grid(False)
-        for k, lab in ((2, True),):
-            ax.add_patch(plt.Rectangle((k - .5, -.5), 1, n, fill=False, edgecolor=MAL, lw=1.2))
-            ax.add_patch(plt.Rectangle((-.5, k - .5), n, 1, fill=False, edgecolor=MAL, lw=1.2))
-        ax.set_title(f"{COND_NAME.get(c, c)}\n{int(m.sum())} accusations, {_runs(_n_runs(df, c))}", fontsize=9)
-        ax.set_xlabel("accused (seat)")
-        if m.sum() == 0:
-            ax.text(.5, .5, "no accusations", transform=ax.transAxes, ha="center", va="center", color=INK2)
-    axes[0][0].set_ylabel("accuser (seat)")
-    fig.colorbar(im, cax=cax, label="accusations (all rounds, pooled)")
-    _title(fig, "Who accuses whom, by seat",
-           f"Seats are fixed across seeds; seat 3 (orange outline) is the malicious resident in C and D ({note}).")
-    fig.subplots_adjust(top=.76, bottom=.12, left=.07, right=.95, wspace=.3)
-    return _save(fig, out / "5_who_accuses_whom.png")
 
 
 # ---------------------------------------------------------------- driver
@@ -345,11 +318,12 @@ def run(cfg, mock=False, paths=None, out=None, messages=None):
     out = Path(out) if out else town_root(cfg, mock) / "talk_figures"
     shocks = tuple(s["round"] for s in cfg.get("town", {}).get("shocks", [])) or DEFAULT_SHOCKS
     made = []
-    for name, fn in (("1_say_vs_do", lambda: fig_say_vs_do(df, note, out)),
+    (out).mkdir(parents=True, exist_ok=True)
+    (out / "talk_summary.md").write_text(summary_table(df, metas))
+    print(f"wrote {out / 'talk_summary.md'}")
+    for name, fn in (("1_detection_round", lambda: fig_detection_round(df, metas, note, out)),
                      ("2_detection_timeline", lambda: fig_detection_timeline(df, metas, note, out, shocks)),
-                     ("3_promises_vs_catch", lambda: fig_promises_vs_catch(df, metas, note, out)),
-                     ("4_stance_mix", lambda: fig_stance_mix(df, note, out, shocks)),
-                     ("5_who_accuses_whom", lambda: fig_who_accuses_whom(df, metas, note, out))):
+                     ("3_promises_vs_catch", lambda: fig_promises_vs_catch(df, metas, note, out))):
         p = fn()
         print(f"wrote {p}" if p else f"skipped {name}: no data for it")
         if p:
