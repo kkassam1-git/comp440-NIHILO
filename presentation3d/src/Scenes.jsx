@@ -14,13 +14,16 @@ const byId = Object.fromEntries(BEATS.map((b, i) => [b.id, i]))
 
 // ---------- reusable pieces ----------
 
-function TextBoard({ h, b, w = 5, hgt = 3, post = 0.6, hs = 0.42, bs = 0.27, board, ink = COLORS.ink, bodyInk = COLORS.body }) {
+function TextBoard({ h, b, w = 5, hgt: minH = 3, post = 0.6, hs = 0.42, bs = 0.27, board, ink = COLORS.ink, bodyInk = COLORS.body }) {
+  // Grow the board to fit its text (a rough line count from character widths), so bullets never spill off it.
+  const lines = b.reduce((n, x) => n + Math.max(1, Math.ceil(((x.length + 3) * bs * 0.56) / (w - 0.8))), 0)
+  const hgt = Math.max(minH, 0.3 + hs * 1.25 * Math.max(1, Math.ceil((h.length * hs * 0.6) / (w - 0.7))) + 0.2 + lines * bs * 1.45 + 0.35)
   return (
     <Signpost w={w} h={hgt} height={post} board={board}>
       <Label font={FONT.head} size={hs} color={ink} anchorX="left" anchorY="top" position={[-w / 2 + 0.35, hgt / 2 - 0.3, 0]} maxWidth={w - 0.7} align="left">
         {h}
       </Label>
-      <Label size={bs} color={bodyInk} anchorX="left" anchorY="top" position={[-w / 2 + 0.35, hgt / 2 - 0.42 - hs * 1.2, 0]} maxWidth={w - 0.7} align="left" lineHeight={1.45}>
+      <Label size={bs} color={bodyInk} anchorX="left" anchorY="top" position={[-w / 2 + 0.35, hgt / 2 - 0.42 - hs * 1.25 * Math.max(1, Math.ceil((h.length * hs * 0.6) / (w - 0.7))), 0]} maxWidth={w - 0.7} align="left" lineHeight={1.45}>
         {b.map((x) => '•  ' + x).join('\n')}
       </Label>
     </Signpost>
@@ -155,6 +158,7 @@ function Headline({ b, on, step }) {
   const cam = camFor(b, step)
   if (h.hide && h.hide.includes(step)) return null
   const spot = headSpot(cam, h.at, step)
+  const sub = h.sub && (!h.subSteps || h.subSteps.includes(step)) ? h.sub : null
   if (spot.mode === 'ground') {
     const ts = spot.size
     const tl = wrapLines(h.t, ts, ts * 24)
@@ -167,9 +171,9 @@ function Headline({ b, on, step }) {
           <Painted size={ts} color={b.dark ? COLORS.onDark : COLORS.ink} maxWidth={ts * 24} anchorY="top" position={[0, 0.03, -ts * 0.7]} lineHeight={1.1}>
             {h.t}
           </Painted>
-          {h.sub && (
+          {sub && (
             <Painted size={ts * 0.46} color={b.dark ? '#B9BEC8' : COLORS.body} font={FONT.body} maxWidth={ts * 24} anchorY="top" position={[0, 0.03, -ts * 0.7 + tl * ts * 1.1 + ts * 0.25]}>
-              {h.sub}
+              {sub}
             </Painted>
           )}
         </Facing>
@@ -178,11 +182,11 @@ function Headline({ b, on, step }) {
   }
   let pos, ts, W
   if (spot.auto) {
-    const D = h.d || 14
-    const dir = spot.f.clone().addScaledVector(spot.u, 0.76 * TAN).normalize()
+    const D = h.d || 26
+    const dir = spot.f.clone().addScaledVector(spot.u, (h.up || 0.76) * TAN).normalize()
     const Q = spot.P.clone().addScaledVector(dir, D)
     ts = D * 0.031
-    W = Math.min(2 * D * TAN * 1.78 * 0.62, Math.max(h.t.length * ts * 0.55, h.sub ? 0 : 0) + 1.4)
+    W = Math.min(2 * D * TAN * 1.78 * 0.62, Math.max(h.t.length * ts * 0.55, sub ? 0 : 0) + 1.4)
     pos = [Q.x, 0, Q.z]
     spot.y = Q.y
   } else {
@@ -192,7 +196,7 @@ function Headline({ b, on, step }) {
   }
   const pad = ts * 0.7
   const tl = wrapLines(h.t, ts, W - 2 * pad)
-  const sl = h.sub ? wrapLines(h.sub, ts * 0.5, W - 2 * pad) : 0
+  const sl = sub ? wrapLines(sub, ts * 0.5, W - 2 * pad) : 0
   const H = pad * 1.6 + ts * 0.42 * 1.5 + tl * ts * 1.12 + (sl ? sl * ts * 0.5 * 1.35 + ts * 0.25 : 0)
   const y = Math.max(spot.y, H / 2 + 1)
   const top = H / 2 - pad * 0.8
@@ -220,9 +224,9 @@ function Headline({ b, on, step }) {
           <Label size={ts} font={FONT.head} anchorX="left" anchorY="top" align="left" maxWidth={W - 2 * pad} lineHeight={1.12} position-y={-ts * 0.42 * 1.5}>
             {h.t}
           </Label>
-          {h.sub && (
+          {sub && (
             <Label size={ts * 0.5} color={COLORS.body} anchorX="left" anchorY="top" align="left" maxWidth={W - 2 * pad} lineHeight={1.35} position-y={-ts * 0.42 * 1.5 - tl * ts * 1.12 - ts * 0.2}>
-              {h.sub}
+              {sub}
             </Label>
           )}
         </group>
@@ -260,7 +264,7 @@ function Cover({ b, on, title, sub, kicker, foot }) {
             {foot || b.text.names}
           </Painted>
           {!foot && b.text.lead && (
-            <Painted size={0.62} color={COLORS.body} font={FONT.body} maxWidth={30} position={[0, 0.03, 1.9]}>
+            <Painted size={0.55} color={COLORS.body} font={FONT.body} maxWidth={32} position={[0, 0.03, -1.9]}>
               {b.text.lead}
             </Painted>
           )}
@@ -285,10 +289,10 @@ function Question({ b, on }) {
         </Facing>
       </Appear>
       <Appear on={on} delay={1.4} mode="scale">
-        <Facing to={cam} position={[0, 0, 40.5]}>
-          <Painted size={0.36} color={COLORS.body} font={FONT.body} maxWidth={15} lineHeight={1.4}>
+        <Facing to={cam} position={[0, 0, 42.2]}>
+          <Label size={0.22} color={COLORS.body} maxWidth={10.2} lineHeight={1.35} position={[0, 0.55, 0]} rotation-x={-0.55}>
             {t.intro}
-          </Painted>
+          </Label>
         </Facing>
       </Appear>
       {t.rqs.map((q, i) => (
@@ -482,8 +486,8 @@ function Paired({ b, on, step }) {
         </Facing>
       </Appear>
       <Appear on={on && step === 1} delay={0.8}>
-        <Facing to={cam} position={[-4.2, 0, 4.2]}>
-          <Banner w={8.4} h={1.15} y={0.95} color={COLORS.dark}>
+        <Facing to={cam} position={[-1.2, 0, 5.3]} from={[-1.2, 0, 4.4]}>
+          <Banner w={8.0} h={1.0} y={0.5} color={COLORS.dark}>
             <Label font={FONT.head} size={0.36} color={COLORS.onDark} maxWidth={8}>
               {t.answer}
             </Label>
@@ -686,6 +690,9 @@ function CatchChart({ b, on, step }) {
       ))}
       <Appear on={on && step === 1} delay={2.6} mode="scale">
         <Facing to={cam} position={[0, 0, 10.2]}>
+          {/* tilted up toward the camera around its near edge, so it reads like a lectern rather than the floor */}
+          <group position={[0, 0.04, 1.75]} rotation-x={0.75}>
+          <group position-z={-1.75}>
           <Painted size={0.75} color={COLORS.ink} position={[-0.3, 0.03, 0]} anchorX="right">
             {t.honest.h}
           </Painted>
@@ -695,6 +702,8 @@ function CatchChart({ b, on, step }) {
           <Painted size={0.3} color={COLORS.mute} font={FONT.body} maxWidth={17} position={[0, 0.03, 1.15]}>
             {t.caveat}
           </Painted>
+          </group>
+          </group>
         </Facing>
       </Appear>
     </group>
@@ -727,12 +736,12 @@ function Rq3Talk({ b, on, step }) {
       <Appear on={on && step === 3}>
         <Facing to={camOf(b, 3)} position={[-3.5, 0, 9]}>
           <Signpost w={9.4} h={5.6} height={0.35}>
-            <mesh position={[0, 0.75, 0.005]}>
+            <mesh position={[0, 0.95, 0.005]}>
               <planeGeometry args={[8.6, 8.6 / t.aspect]} />
               <ChartMaterial img={t.img} />
             </mesh>
             {t.outcomes.map((o, i) => (
-              <group key={o.h} position={[-4.3 + i * 2.95, -1.75, 0]}>
+              <group key={o.h} position={[-4.3 + i * 2.95, -1.22, 0]}>
                 <Label font={FONT.head} size={0.27} color={i === 2 ? COLORS.blue : COLORS.acc} anchorX="left" anchorY="top">
                   {o.h}
                 </Label>
@@ -859,7 +868,7 @@ function Dvc({ b, on, step }) {
         </Facing>
       </Appear>
       <Appear on={on && step === 1} delay={0.4}>
-        <Facing to={camOf(b, 1)} position={[6.8, 0, 2.2]}>
+        <Facing to={camOf(b, 1)} position={[4, 0, 5.5]}>
           <TextBoard h={t.collapse.h} b={t.collapse.b} w={7.8} hgt={3.3} post={0.4} />
         </Facing>
       </Appear>
@@ -894,13 +903,13 @@ function Limits({ b, on }) {
   return (
     <group>
       <Appear on={on}>
-        <Facing to={cam} position={[-17.15, 0, 9.3]}>
-          <TextBoard h={t.limits.h} b={t.limits.b} w={6.4} hgt={4.1} post={0.3} bs={0.25} />
+        <Facing to={cam} position={[-15.49, 0, 10.48]}>
+          <TextBoard h={t.limits.h} b={t.limits.b} w={5.9} hgt={4.1} post={0.3} bs={0.24} />
         </Facing>
       </Appear>
       <Appear on={on} delay={0.4}>
-        <Facing to={cam} position={[-12.95, 0, 4.2]}>
-          <TextBoard h={t.next.h} b={t.next.b} w={6.4} hgt={4.1} post={0.3} bs={0.25} board="#F0EEE8" />
+        <Facing to={cam} position={[-11.51, 0, 5.6]}>
+          <TextBoard h={t.next.h} b={t.next.b} w={5.9} hgt={4.1} post={0.3} bs={0.24} board="#F0EEE8" />
         </Facing>
       </Appear>
     </group>

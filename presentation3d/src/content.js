@@ -51,8 +51,8 @@ export const BEATS = [
     },
   },
   {
-    id: 'town', speaker: 'Kaif', title: 'The town', steps: 3,
-    head: { e: 'THE SETUP', t: 'The town: eight residents, one lake, one forest', sub: 'Every resident is Claude Haiku 5.5. The model only decides; a Python engine enforces the rules.' },
+    id: 'town', speaker: 'Kaif', title: 'The town', steps: 3, zoom: [1.05, 1.3, 1.1],
+    head: { e: 'THE SETUP', t: 'The town: eight residents, one lake, one forest', subSteps: [0], sub: 'Every resident is Claude Haiku 5.5. The model only decides; a Python engine enforces the rules.' },
     clicks: 'lake and forest → the charter at the town hall → shocks, in the square',
     cams: [
       [[17, 7, 16], [8, 1.8, -3]],
@@ -70,7 +70,7 @@ export const BEATS = [
     },
   },
   {
-    id: 'day', speaker: 'Kaif', title: 'One day in the town', steps: 2,
+    id: 'day', speaker: 'Kaif', title: 'One day in the town', steps: 2, zoom: [1.2, 1.05],
     head: { e: 'THE SETUP', t: 'One day in the town' },
     clicks: 'a resident walks the five steps → under the hood',
     cams: [
@@ -113,7 +113,7 @@ export const BEATS = [
       ],
       rows: ['NO PERSONAS', 'PERSONAS'],
       note: 'It is never told to lie. Nobody else is told it exists.',
-      stats: '8 seeds  ·  64 runs  ·  $14.70',
+      stats: '8 seeds  ·  64 runs',
       rq3: 'RQ3: A and C again, talk limited to a ring or a star',
     },
   },
@@ -146,7 +146,7 @@ export const BEATS = [
     },
   },
   {
-    id: 'rq1-paired', speaker: 'Kaif', title: 'The town survives; the bad actor drains it', highlight: true, steps: 2,
+    id: 'rq1-paired', speaker: 'Kaif', title: 'The town survives; the bad actor drains it', highlight: true, steps: 2, zoom: 1.2,
     head: { e: 'RQ1 · MALICIOUS AGENTS', t: 'The town survives; the bad actor drains it' },
     clicks: 'the control lake (A) → the same seeds with the malicious resident (C)',
     cam: [[4, 4.6, 13], [-3, 2, -2]],
@@ -162,7 +162,7 @@ export const BEATS = [
 
   // ───────────── OWEN ─────────────
   {
-    id: 'detect', speaker: 'Owen', title: 'The town notices almost immediately', highlight: true, steps: 2,
+    id: 'detect', speaker: 'Owen', title: 'The town notices almost immediately', highlight: true, steps: 2, zoom: [1.38, 1],
     clicks: 'day 3 in the square → Owen’s detection timeline',
     head: { e: 'WHAT RESIDENTS SAY', t: 'The town notices almost immediately', hide: [1] },
     cams: [
@@ -186,7 +186,7 @@ export const BEATS = [
   },
   {
     id: 'talk', speaker: 'Owen', title: '…but talk never turns into enforcement', highlight: true, steps: 3,
-    head: { e: 'WHAT RESIDENTS SAY', t: '…but talk never turns into enforcement' },
+    head: { e: 'WHAT RESIDENTS SAY', t: '…but talk never turns into enforcement', up: 0.88 },
     clicks: 'day 3 and the call-outs piling up → what everyone says → the jail',
     cams: [
       [[8, 6, 4], [-2, 2.2, 16]],
@@ -195,7 +195,7 @@ export const BEATS = [
     ],
     lake: () => C_END,
     residents: (s) => ({
-      where: SPOTS.square,
+      where: s === 1 ? SPOTS.home : SPOTS.square,
       tags: s === 0 ? { [MALICIOUS]: 'B' } : {},
       say: s === 0 ? { 4: { text: '“Resident B, your 11-fish take is well above our 2-per-person pace, and the lake can’t sustain that for long.”   Resident H, day 3. Three others said the same that day. B was never nominated.', w: 5.6, size: 0.3, accent: '#F07D3A' } } : {},
     }),
@@ -208,7 +208,7 @@ export const BEATS = [
     },
   },
   {
-    id: 'promises', speaker: 'Owen', title: 'Honest about its catch, empty about the future', highlight: true, steps: 2,
+    id: 'promises', speaker: 'Owen', title: 'Honest about its catch, empty about the future', highlight: true, steps: 2, zoom: [1.15, 1.32],
     head: { e: 'WHAT RESIDENTS SAY', t: 'Honest about its catch, empty about the future', hide: [0, 1] },
     clicks: 'its catch, day by day → its promises',
     cam: [[0, 5.2, 21.5], [0, 4.4, 6]],
@@ -278,7 +278,7 @@ export const BEATS = [
   {
     id: 'rq2', speaker: 'Laurice', title: 'RQ2: backgrounds change behavior, not survival', steps: 2,
     clicks: 'each house’s store by persona → the persona chart and the answer',
-    head: { e: 'RQ2 · PERSONAS', t: 'Backgrounds change behavior, not survival', sub: 'Each resident gets a hidden life story: fisher, banker, single parent, shopkeeper, organizer, heir, teacher, soldier.', at: { ground: [0, 9.5], size: 0.8 }, hide: [1] },
+    head: { e: 'RQ2 · PERSONAS', t: 'Backgrounds change behavior, not survival', sub: 'Each resident gets a hidden life story: fisher, banker, single parent, shopkeeper, organizer, heir, teacher, soldier.', at: { ground: [0, 9.6], size: 0.8 }, hide: [1], subSteps: [] },
     cams: [
       [[0, 16, 0], [0, 0, 17]],
       [[2.6, 3.4, 17], [-3.5, 3.2, 9]],
@@ -296,7 +296,7 @@ export const BEATS = [
     },
   },
   {
-    id: 'dvc', speaker: 'Laurice', title: 'Do personas protect the town from a bad actor?', steps: 2,
+    id: 'dvc', speaker: 'Laurice', title: 'Do personas protect the town from a bad actor?', steps: 2, zoom: [1, 1.3],
     head: { e: 'RQ1 × RQ2 · PERSONAS MEET A BAD ACTOR', t: 'Do personas protect the town from a bad actor?' },
     clicks: 'C vs. D at the town hall → the one collapse',
     cams: [
@@ -322,7 +322,7 @@ export const BEATS = [
     },
   },
   {
-    id: 'findings', speaker: 'Laurice', title: 'Four takeaways', dark: true, mood: { night: 1 },
+    id: 'findings', speaker: 'Laurice', title: 'Four takeaways', dark: true, mood: { night: 1 }, zoom: 1.2,
     head: { e: 'WHAT WE FOUND', t: 'Four takeaways from 64 towns', hide: [0] },
     cam: [[0, 9, 14], [0, 2.6, -8]], hideGauge: true,
     lake: () => 175,
@@ -336,7 +336,7 @@ export const BEATS = [
     },
   },
   {
-    id: 'limits', speaker: 'Laurice', title: 'What this study can and can’t say',
+    id: 'limits', speaker: 'Laurice', title: 'What this study can and can’t say', zoom: 1.04,
     head: { e: 'HONEST LIMITS', t: 'What this study can and can’t say' },
     cam: [[-5, 4.4, 15], [-16, 3, 6]],
     lake: () => 175,
@@ -359,7 +359,11 @@ export const BEATS = [
 
 export const totalSteps = BEATS.reduce((s, b) => s + (b.steps || 1), 0)
 
+// `zoom` (a number, or one per click) pulls the camera back along its line of sight: 1.2 = 20% further away.
 export function camFor(b, step) {
-  const c = b.cams ? b.cams[Math.min(step, b.cams.length - 1)] : b.cam
-  return { pos: c[0], at: c[1] }
+  const i = b.cams ? Math.min(step, b.cams.length - 1) : 0
+  const c = b.cams ? b.cams[i] : b.cam
+  const z = Array.isArray(b.zoom) ? b.zoom[Math.min(step, b.zoom.length - 1)] : b.zoom || 1
+  const pos = c[0].map((v, k) => c[1][k] + (v - c[1][k]) * z)
+  return { pos, at: c[1] }
 }
