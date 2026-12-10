@@ -157,7 +157,11 @@ def _strip(ax, groups, color, *, rng=None, width=0.28, label_fmt="{:.0f}", show_
 
 def _cond_axis(ax, conds, n_by=None):
     ax.set_xticks(range(len(conds)))
-    ax.set_xticklabels([SHORT.get(c, c) + (f"\n{_runs(n_by[c])}" if n_by else "") for c in conds])
+    if len(conds) <= 4:
+        ax.set_xticklabels([SHORT.get(c, c) + (f"\n{_runs(n_by[c])}" if n_by else "") for c in conds])
+    else:                                       # many conditions (RQ3): stack the label and shorten the count
+        ax.set_xticklabels([SHORT.get(c, c).replace(" ", "\n") + ("\n" if " " not in SHORT.get(c, c) else "")
+                            + (f"\nn={n_by[c]}" if n_by else "") for c in conds], fontsize=7.5)
     ax.set_xlim(-.6, len(conds) - .4)
     ax.grid(axis="x", visible=False)
 
@@ -317,7 +321,8 @@ def fig_nominations(runs, noms, votes, out):
         n_nom, n_jail = len(nc), int(vc.jailed.sum()) if len(vc) else 0
         n_false = int((vc.jailed & ~vc.accused_malicious).sum()) if len(vc) else 0
         ax.set_title(f"{COND_NAME.get(c, c)}  ({_runs(n)})", fontsize=9)
-        ax.text(.02, .97, f"{n_nom} nominations, {len(vc)} votes, {n_jail} jailed"
+        ax.text(.02, .97, f"{n_nom} nomination{'' if n_nom == 1 else 's'}, {len(vc)} vote{'' if len(vc) == 1 else 's'}, "
+                f"{n_jail} jailed"
                 + (f" ({n_false} innocent)" if c in MAL_CONDS and n_jail else ""),
                 transform=ax.transAxes, fontsize=7.5, va="top", color=INK2, zorder=5,
                 bbox=dict(facecolor="white", edgecolor="none", pad=1.5))
