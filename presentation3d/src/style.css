@@ -1,0 +1,30 @@
+@font-face { font-family: 'Space Grotesk'; src: url('/fonts/space-grotesk-latin-500-normal.woff'); font-weight: 500; }
+@font-face { font-family: 'Space Grotesk'; src: url('/fonts/space-grotesk-latin-700-normal.woff'); font-weight: 700; }
+@font-face { font-family: 'Inter'; src: url('/fonts/inter-latin-400-normal.woff'); font-weight: 400; }
+@font-face { font-family: 'Inter'; src: url('/fonts/inter-latin-600-normal.woff'); font-weight: 600; }
+
+html, body, #root { margin: 0; height: 100%; background: #F6F5F1; overflow: hidden; }
+body { font-family: Inter, sans-serif; color: #161A22; }
+canvas { display: block; cursor: none; }
+
+.hud { position: fixed; left: 0; right: 0; bottom: 0; height: 56px; pointer-events: none;
+  display: flex; align-items: center; justify-content: space-between; padding: 0 40px;
+  font: 600 18px Inter, sans-serif; letter-spacing: .04em; color: #646A75; }
+.hud-who { color: #B4501E; text-transform: uppercase; }
+.hud-dark { color: #B9BEC8; }
+.hud-dark .hud-who { color: #F39A62; }
+.hud-bar { position: absolute; left: 0; bottom: 0; height: 4px; background: #F07D3A; transition: width .6s ease; }
+
+.presenter { box-sizing: border-box; height: 100vh; overflow: auto; padding: 32px 40px; background: #14181F; color: #F2F1EC;
+  display: flex; flex-direction: column; gap: 20px; }
+.pv-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.pv-who { color: #F39A62; font: 600 16px Inter; text-transform: uppercase; letter-spacing: .08em; }
+.pv-title { font: 700 30px 'Space Grotesk'; margin-top: 6px; }
+.pv-step { color: #B9BEC8; font-weight: 500; font-size: 22px; }
+.pv-clock { text-align: right; }
+.pv-time { font: 700 44px 'Space Grotesk'; }
+.pv-notes { font-size: 24px; line-height: 1.5; color: #E2E2DC; margin: 0; flex: 1; }
+.pv-clicks { font-size: 18px; color: #F39A62; margin: 0; }
+.pv-bottom { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.pv-next { color: #B9BEC8; font-size: 18px; }
+.presenter button { background: #2A303B; color: #F2F1EC; border: 0; border-radius: 8px; padding: 12px 20px; font: 600 18px Inter; cursor: pointer; }
