@@ -27,16 +27,15 @@ Where each person's work stands (status is the source of truth for runs):
 - **Laurice:** RQ2 and RQ1 x RQ2 in `docs/report/rq2.md`, then assemble `docs/report/report.md`.
 - **Kaif:** methods and RQ1 (`docs/report/methods_rq1.md`) and RQ3 (`docs/report/rq3.md`).
 - **The talk (all three):** a 15-minute, 18-beat 3D presentation in `presentation3d/` (see "Presentation" below).
-  Speakers: Kaif beats 1-8, Owen 9-13, Laurice 14-18. It is a working draft with known layout glitches that Kaif
-  is fixing. If your user asks about the presentation, take them straight to it.
+  Speakers: Kaif beats 1-8, Owen 9-13, Laurice 14-18. It is on `main`. If your user asks about the presentation,
+  take them straight to it.
 
 ## Presentation (`presentation3d/`)
 The talk is a walk through one 3D town: each slide of the deck is a "beat" where the camera moves and the words
 appear on signs, banners and the ground. It runs offline in the browser and makes no API calls (free).
 
-Taking your user to it (until it is merged, it lives on the branch `kaif/presentation3d`):
-1. `git fetch` then `git switch kaif/presentation3d` (after the merge, just `git pull` on `main`). Commit or stash
-   their own work first; don't discard anything.
+Taking your user to it:
+1. `git switch main` and `git pull`. Commit or stash their own work first; don't discard anything.
 2. Needs Node 18+ (`node -v`). Then `cd presentation3d && npm install && npm run dev` and open
    http://127.0.0.1:5173. Run the dev server in the background so the session stays usable.
 3. Tell them the controls: → / click / Space = next, ← = back, `p` = speaker window (notes, timer, next beat; stays
